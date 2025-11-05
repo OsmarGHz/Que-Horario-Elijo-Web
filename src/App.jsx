@@ -1,48 +1,38 @@
 import Button from '@mui/material/Button';
+import Typography from '@mui/material/Typography';
+import Box from '@mui/material/Box';
+import CssBaseline from '@mui/material/CssBaseline';
 
 function App() {
   return (
-    <div style={{ padding: '20px' }}>
-      <h1>Proyecto (con JavaScript)</h1>
-      <Button variant="contained">Este es un botón de MUI</Button>
-    </div>
+    <>
+      {/* CssBaseline resetea los estilos del navegador para que MUI se vea bien */}
+      <CssBaseline />
+
+      {/* Box es un contenedor. Usamos 'sx' para darle estilos.
+          Esto centrará todo vertical y horizontalmente en la pantalla. */}
+      <Box
+        sx={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          minHeight: '100vh', // Ocupa toda la altura de la pantalla
+          gap: 2, // Añade un espacio entre el título y el botón
+        }}
+      >
+        {/* Este es tu "Titulo" */}
+        <Typography variant="h3" component="h1">
+          QueHorarioElijo
+        </Typography>
+
+        {/* Este es tu botón de "Comenzar" */}
+        <Button variant="contained" size="large">
+          Comenzar
+        </Button>
+      </Box>
+    </>
   );
 }
 
 export default App;
-
-// import { useState } from 'react'
-// import reactLogo from './assets/react.svg'
-// import viteLogo from '/vite.svg'
-// import './App.css'
-
-// function App() {
-//   const [count, setCount] = useState(0)
-
-//   return (
-//     <>
-//       <div>
-//         <a href="https://vite.dev" target="_blank">
-//           <img src={viteLogo} className="logo" alt="Vite logo" />
-//         </a>
-//         <a href="https://react.dev" target="_blank">
-//           <img src={reactLogo} className="logo react" alt="React logo" />
-//         </a>
-//       </div>
-//       <h1>Vite + React</h1>
-//       <div className="card">
-//         <button onClick={() => setCount((count) => count + 1)}>
-//           count is {count}
-//         </button>
-//         <p>
-//           Edit <code>src/App.jsx</code> and save to test HMR
-//         </p>
-//       </div>
-//       <p className="read-the-docs">
-//         Click on the Vite and React logos to learn more
-//       </p>
-//     </>
-//   )
-// }
-
-// export default App
