@@ -1,10 +1,16 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.jsx'
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App.jsx'; // Importamos nuestro componente principal
+import CssBaseline from '@mui/material/CssBaseline';
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+// Buscamos el <div> con id="root" en tu index.html
+const rootElement = document.getElementById('root');
+const root = ReactDOM.createRoot(rootElement);
+
+// Renderizamos la aplicación
+root.render(
+    <React.StrictMode>
+        <CssBaseline /> {/* Activa el reseteo de estilos de MUI */}
+        <App />         {/* Este es el componente que vamos a crear */}
+    </React.StrictMode>
+);

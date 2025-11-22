@@ -1,38 +1,40 @@
-import Button from '@mui/material/Button';
+// src/App.jsx
+import { useState } from 'react';
+import AppBar from '@mui/material/AppBar';
+import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
-import Box from '@mui/material/Box';
-import CssBaseline from '@mui/material/CssBaseline';
+import Container from '@mui/material/Container';
+
+// --- (Importaríamos nuestras pantallas aquí) ---
+import InicioScreen from './screens/InicioScreen.jsx';
+import ImportarPDFScreen from './screens/ImportarPDFScreen';
+
 
 function App() {
-  return (
-    <>
-      {/* CssBaseline resetea los estilos del navegador para que MUI se vea bien */}
-      <CssBaseline />
+    const [screen, setScreen] = useState('inicio');
 
-      {/* Box es un contenedor. Usamos 'sx' para darle estilos.
-          Esto centrará todo vertical y horizontalmente en la pantalla. */}
-      <Box
-        sx={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          minHeight: '100vh', // Ocupa toda la altura de la pantalla
-          gap: 2, // Añade un espacio entre el título y el botón
-        }}
-      >
-        {/* Este es tu "Titulo" */}
-        <Typography variant="h3" component="h1">
-          QueHorarioElijo
-        </Typography>
+    return (
+        <>
+            {/* 1. LA NAVBAR (Layout Principal) */}
+            <AppBar position="static">
+                <Toolbar>
+                    <Typography variant="h6">¿Que Horario Elijo?</Typography>
+                </Toolbar>
+            </AppBar>
 
-        {/* Este es tu botón de "Comenzar" */}
-        <Button variant="contained" size="large">
-          Comenzar
-        </Button>
-      </Box>
-    </>
-  );
+            {/* 2. EL CONTENEDOR DE PANTALLAS (Layout Principal) */}
+            <Container maxWidth="md" sx={{ mt: 4 }}>
+
+                {/* 3. EL MANEJADOR DE PANTALLAS (Lógica) */}
+                {screen === 'inicio' && (
+                    <InicioScreen onComenzarClick={() => setScreen('importar')} />
+                )}
+
+                {screen === 'importar' && <ImportarPDFScreen />}
+
+            </Container>
+        </>
+    );
 }
 
 export default App;
