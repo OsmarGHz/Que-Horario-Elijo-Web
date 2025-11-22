@@ -1,0 +1,44 @@
+body {
+  margin: 0;
+  padding: 0;
+  font-family: 'Roboto', sans-serif;
+  overflow-x: hidden; /* Evita barras de desplazamiento horizontales */
+  background-color: #ffffff;
+}
+
+/* El contenedor del fondo */
+.rotating-bg {
+  position: fixed; /* Se queda fijo al hacer scroll */
+  top: -50%;
+  left: -50%;
+  right: -50%;
+  bottom: -50%;
+  width: 200%;
+  height: 200vh;
+  z-index: -1; /* Se va hasta atrás de todo */
+  
+  /* Los colores de la Opción 2 en formato cónico */
+  background: conic-gradient(
+    from 0deg,
+    #4158D0, /* Azul */
+    #C850C0, /* Rosa/Morado */
+    #FFCC70, /* Dorado/Naranja */
+    #4158D0  /* Repetimos el Azul para cerrar el ciclo suavemente */
+  );
+  
+  /* Aquí está el truco de la "suavidad" */
+  filter: blur(80px); 
+  
+  /* La animación de rotación */
+  animation: spin 10s linear infinite;
+  opacity: 0.6; /* Un poco de transparencia general para que no lastime la vista */
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

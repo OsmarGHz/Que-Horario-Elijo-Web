@@ -18,7 +18,7 @@ function InicioScreen({ onComenzarClick }) {
       }}
     >
       {/* 3. Usamos Paper como un contenedor tipo "tarjeta" */}
-      <Paper
+      {/* <Paper
         elevation={3} // Le da una sombra sutil
         sx={{
           p: 20, // 'p' es 'padding'. Añade espacio interno
@@ -28,6 +28,22 @@ function InicioScreen({ onComenzarClick }) {
           alignItems: 'center',
           gap: 2, // Espacio entre los elementos internos
           borderRadius: 2, // Redondea las esquinas
+        }}
+      > */}
+      <Paper
+        elevation={3}
+        sx={{
+          p: 4,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: 2,
+          borderRadius: 2,
+
+          // --- AGREGA ESTAS LÍNEAS PARA LA TRANSPARENCIA ---
+          backgroundColor: 'rgba(255, 255, 255, 0.75)', // 75% opaco
+          backdropFilter: 'blur(20px)',                // Más borrosidad
+          // ------------------------------------------------
         }}
       >
         {/* Tu título */}
