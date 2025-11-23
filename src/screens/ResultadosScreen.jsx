@@ -13,9 +13,10 @@ import Checkbox from '@mui/material/Checkbox';
 import TableSortLabel from '@mui/material/TableSortLabel';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 
-function ResultadosScreen({ datos = [] }) {
+function ResultadosScreen({ datos = [], onSiguienteClick }) {
   const [orderBy, setOrderBy] = useState('materia'); // Campo por el que ordenar
   const [order, setOrder] = useState('asc'); // 'asc' o 'desc'
+  const [seleccionados, setSeleccionados] = useState(new Set()); // NRCs seleccionados
   
   // Función para cambiar el ordenamiento
   const handleSort = (campo) => {
@@ -23,6 +24,30 @@ function ResultadosScreen({ datos = [] }) {
     setOrder(isAsc ? 'desc' : 'asc');
     setOrderBy(campo);
   };
+  
+  // Manejar selección de todas las materias
+  const handleSelectAll = (event) => {
+    if (event.target.checked) {
+      const todosNRCs = new Set(datos.map(row => row.nrc));
+      setSeleccionados(todosNRCs);
+    } else {
+      setSeleccionados(new Set());
+    }
+  };
+  
+  // Manejar selección individual
+  const handleSelectRow = (nrc) => {
+    const nuevosSeleccionados = new Set(seleccionados);
+    if (nuevosSeleccionados.has(nrc)) {
+      nuevosSeleccionados.delete(nrc);
+    } else {
+      nuevosSeleccionados.add(nrc);
+    }
+    setSeleccionados(nuevosSeleccionados);
+  };
+  
+  const todasSeleccionadas = datos.length > 0 && seleccionados.size === datos.length;
+  const algunaSeleccionada = seleccionados.size > 0 && seleccionados.size < datos.length;
   
   // Ordenar los datos de forma eficiente con useMemo
   const datosOrdenados = useMemo(() => {
@@ -85,7 +110,13 @@ function ResultadosScreen({ datos = [] }) {
         <Table stickyHeader size="small" sx={{ minWidth: { xs: 650, sm: 750 } }}>
           <TableHead>
             <TableRow>
-              <TableCell padding="checkbox"><Checkbox /></TableCell>
+              <TableCell padding="checkbox">
+                <Checkbox 
+                  checked={todasSeleccionadas}
+                  indeterminate={algunaSeleccionada}
+                  onChange={handleSelectAll}
+                />
+              </TableCell>
               
               <TableCell sx={{ fontWeight: 'bold' }}>
                 <TableSortLabel
@@ -123,7 +154,12 @@ function ResultadosScreen({ datos = [] }) {
           <TableBody>
             {datosOrdenados.map((row, index) => (
               <TableRow key={row.nrc || index} hover>
-                <TableCell padding="checkbox"><Checkbox /></TableCell>
+                <TableCell padding="checkbox">
+                  <Checkbox 
+                    checked={seleccionados.has(row.nrc)}
+                    onChange={() => handleSelectRow(row.nrc)}
+                  />
+                </TableCell>
                 <TableCell>{row.nrc}</TableCell>
                 <TableCell>{row.materia}</TableCell>
                 
@@ -141,10 +177,11 @@ function ResultadosScreen({ datos = [] }) {
       <Button
         variant="contained"
         size="large"
-        endIcon={<CalendarMonthIcon />}
+        onClick={() => onSiguienteClick(Array.from(seleccionados))}
+        disabled={seleccionados.size === 0}
         sx={{ mt: 1, px: 4, borderRadius: 50, background: '#1e3c72' }}
       >
-        Generar Horario
+        Siguiente ({seleccionados.size} seleccionadas)
       </Button>
     </Box>
   );

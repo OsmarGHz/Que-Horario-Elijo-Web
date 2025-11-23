@@ -1,13 +1,18 @@
 import shutil
 import os
 import pandas as pd
-from fastapi import FastAPI, UploadFile, File
+from fastapi import FastAPI, UploadFile, File, Body
 from fastapi.middleware.cors import CORSMiddleware
+from typing import List, Dict, Any
 
 # Importamos la función que acabamos de preparar
-from extraer_pdf import procesar_pdf 
+from extraer_pdf import procesar_pdf
+from generar_horarios import generar_combinaciones
 
 app = FastAPI()
+
+# Variable global para guardar el DataFrame completo (con columnas privadas)
+df_materias_completo = None
 
 # Permisos para que React hable con Python
 app.add_middleware(
@@ -20,6 +25,7 @@ app.add_middleware(
 
 @app.post("/upload-pdf/")
 async def upload_pdf(file: UploadFile = File(...)):
+    global df_materias_completo
     temp_filename = f"temp_{file.filename}"
     
     try:
@@ -35,11 +41,14 @@ async def upload_pdf(file: UploadFile = File(...)):
         if df_resultados is None or df_resultados.empty:
              return {"status": "error", "message": "No se encontraron materias"}
 
-        # 4. Filtrar columnas que empiezan con _ (columnas internas)
+        # 4. Guardar el DataFrame completo globalmente (con columnas privadas)
+        df_materias_completo = df_resultados.copy()
+        
+        # 5. Filtrar columnas que empiezan con _ (columnas internas)
         columnas_frontend = [col for col in df_resultados.columns if not col.startswith('_')]
         df_frontend = df_resultados[columnas_frontend]
         
-        # 5. Convertir Pandas a JSON
+        # 6. Convertir Pandas a JSON
         # orient="records" lo convierte en: [{"Materia": "X"}, {"Materia": "Y"}]
         datos_json = df_frontend.to_dict(orient="records")
         
@@ -53,11 +62,55 @@ async def upload_pdf(file: UploadFile = File(...)):
         return {"status": "error", "message": str(e)}
 
     finally:
-        # 6. Limpieza
+        # 7. Limpieza
         if os.path.exists(temp_filename):
             os.remove(temp_filename)
 
-# import shutil
+@app.post("/generar-horarios/")
+async def generar_horarios_endpoint(payload: Dict[str, Any] = Body(...)):
+    """
+    Recibe los NRCs seleccionados y la configuración, y devuelve combinaciones válidas.
+    
+    payload: {
+        "nrcs": ["12345", "67890", ...],
+        "config": {
+            "minMaterias": 3,
+            "maxMaterias": 6,
+            "maxHorasEstancia": 10,
+            "restricciones": { "L": { "habilitado": true, "horaInicio": "07:00", "horaFin": "22:00" }, ... }
+        }
+    }
+    """
+    global df_materias_completo
+    
+    try:
+        if df_materias_completo is None or df_materias_completo.empty:
+            return {"status": "error", "message": "No hay materias cargadas. Sube un PDF primero."}
+        
+        nrcs_seleccionados = payload.get("nrcs", [])
+        config = payload.get("config", {})
+        
+        if not nrcs_seleccionados:
+            return {"status": "error", "message": "No se seleccionaron materias"}
+        
+        # Generar combinaciones
+        combinaciones = generar_combinaciones(df_materias_completo, nrcs_seleccionados, config)
+        
+        if not combinaciones:
+            return {
+                "status": "warning",
+                "message": "No se encontraron combinaciones válidas con las restricciones dadas",
+                "data": []
+            }
+        
+        return {
+            "status": "success",
+            "data": combinaciones,
+            "total": len(combinaciones)
+        }
+    
+    except Exception as e:
+        return {"status": "error", "message": f"Error generando horarios: {str(e)}"}
 # import os
 # import pandas as pd
 # from fastapi import FastAPI, UploadFile, File

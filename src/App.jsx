@@ -8,6 +8,8 @@ import InicioScreen from './screens/InicioScreen.jsx';
 import ImportarPDFScreen from './screens/ImportarPDFScreen.jsx';
 import LoadingScreen from './screens/LoadingScreen.jsx';
 import ResultadosScreen from './screens/ResultadosScreen.jsx';
+import ConfiguracionScreen from './screens/ConfiguracionScreen.jsx';
+import HorariosScreen from './screens/HorariosScreen.jsx';
 
 // Importamos COMPONENTES (¡Ahora sí los usamos!)
 import Logo from './components/Logo.jsx';
@@ -17,14 +19,58 @@ function App() {
   const [screen, setScreen] = useState('inicio');
   
   // 1. NUEVO ESTADO: Para guardar los datos que lleguen de Python
-  const [materias, setMaterias] = useState([]); 
+  const [materias, setMaterias] = useState([]);
+  const [nrcsSeleccionados, setNrcsSeleccionados] = useState([]);
+  const [combinaciones, setCombinaciones] = useState([]); 
 
   const goHome = () => {
     setScreen('inicio');
-    setMaterias([]); // Limpiamos los datos al volver
+    setMaterias([]);
+    setNrcsSeleccionados([]);
+    setCombinaciones([]);
   };
 
-  // 2. LÓGICA REAL DE CONEXIÓN
+  // 2. Función para generar horarios con la configuración
+  const generarHorarios = async (config) => {
+    setScreen('generando'); // Mostrar pantalla de carga
+
+    try {
+      const response = await fetch('http://127.0.0.1:8000/generar-horarios/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nrcs: nrcsSeleccionados,
+          config: config
+        })
+      });
+
+      const result = await response.json();
+
+      if (result.status === 'success') {
+        console.log('Combinaciones generadas:', result.data);
+        setCombinaciones(result.data);
+        
+        setTimeout(() => {
+          setScreen('horarios');
+        }, 500);
+      } else {
+        alert(result.message || 'No se generaron horarios válidos');
+        setScreen('configuracion');
+      }
+    } catch (error) {
+      console.error('Error generando horarios:', error);
+      alert('Error al generar horarios. Verifica que el servidor esté corriendo.');
+      setScreen('configuracion');
+    }
+  };
+
+  // 3. Función para manejar la selección de materias
+  const handleSiguiente = (nrcs) => {
+    setNrcsSeleccionados(nrcs);
+    setScreen('configuracion');
+  };
+
+  // 4. LÓGICA REAL DE CONEXIÓN
   const procesarPDF = async (file) => {
     if (!file) return;
 
@@ -73,7 +119,7 @@ function App() {
           
            <GlassCard sx={{ 
              width: '100%',
-             maxWidth: screen === 'resultados' ? { xs: '95vw', sm: '90vw', md: '1000px' } : { xs: '90vw', sm: '500px' }
+             maxWidth: (screen === 'resultados' || screen === 'configuracion' || screen === 'horarios') ? { xs: '95vw', sm: '90vw', md: '1000px' } : { xs: '90vw', sm: '500px' }
            }}>
             
             <AnimatePresence mode="popLayout">
@@ -90,8 +136,14 @@ function App() {
                 {screen === 'importar' && <ImportarPDFScreen onEnviarClick={procesarPDF} />}
                 {screen === 'generando' && <LoadingScreen />}
                 
-                {/* 3. PASAMOS LOS DATOS REALES A LA TABLA */}
-                {screen === 'resultados' && <ResultadosScreen datos={materias} />}
+                {/* 5. PASAMOS LOS DATOS REALES A LA TABLA */}
+                {screen === 'resultados' && <ResultadosScreen datos={materias} onSiguienteClick={handleSiguiente} />}
+                
+                {/* 6. PANTALLA DE CONFIGURACIÓN */}
+                {screen === 'configuracion' && <ConfiguracionScreen onGenerarClick={generarHorarios} />}
+                
+                {/* 7. PANTALLA DE HORARIOS GENERADOS */}
+                {screen === 'horarios' && <HorariosScreen combinaciones={combinaciones} />}
 
               </motion.div>
             </AnimatePresence>
