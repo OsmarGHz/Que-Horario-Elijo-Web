@@ -15,7 +15,7 @@ function Logo({ onClick }) {
           '&:hover': { backgroundColor: 'rgba(255,255,255,0.2)' }
         }}
       >
-        QueHorarioElijo
+        QHE
       </Button>
     </Box>
   );

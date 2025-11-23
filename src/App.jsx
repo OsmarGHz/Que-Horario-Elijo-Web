@@ -16,11 +16,51 @@ import GlassCard from './components/GlassCard.jsx';
 function App() {
   const [screen, setScreen] = useState('inicio');
   
-  const procesarPDF = (file) => {
-    setScreen('generando');
-    setTimeout(() => {
-      setScreen('resultados');
-    }, 3000);
+  // 1. NUEVO ESTADO: Para guardar los datos que lleguen de Python
+  const [materias, setMaterias] = useState([]); 
+
+  const goHome = () => {
+    setScreen('inicio');
+    setMaterias([]); // Limpiamos los datos al volver
+  };
+
+  // 2. LÓGICA REAL DE CONEXIÓN
+  const procesarPDF = async (file) => {
+    if (!file) return;
+
+    setScreen('generando'); // Muestra la pantalla de carga
+
+    // Preparamos el paquete para enviar
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      // Enviamos el archivo a tu servidor Python
+      const response = await fetch('http://127.0.0.1:8000/upload-pdf/', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const result = await response.json();
+
+      if (result.status === 'success') {
+        console.log("Datos recibidos:", result.data);
+        setMaterias(result.data); // Guardamos los datos en el estado
+        
+        // Pequeño delay estético para que se vea la animación de carga
+        setTimeout(() => {
+          setScreen('resultados');
+        }, 500); 
+      } else {
+        alert("Error del servidor: " + result.message);
+        setScreen('inicio');
+      }
+
+    } catch (error) {
+      console.error("Error de conexión:", error);
+      alert("No se pudo conectar con el backend. ¿Está corriendo uvicorn?");
+      setScreen('inicio');
+    }
   };
 
   return (
@@ -28,19 +68,15 @@ function App() {
       <div className="fluid-bg"></div>
       <Logo onClick={() => setScreen('inicio')} />
 
-      <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}>
-        <Container maxWidth="lg" sx={{ display: 'flex', justifyContent: 'center' }}> 
+      <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', py: 4 }}>
+        <Container maxWidth="lg" sx={{ display: 'flex', justifyContent: 'center', px: { xs: 2, sm: 3 } }}> 
           
-          {/* AQUI ESTÁ EL ARREGLO: */}
-          <GlassCard 
-            sx={{
-              // Recuperamos la lógica: 800px solo si hay tabla, si no, 500px (más estético)
-              maxWidth: screen === 'resultados' ? '800px' : '500px'
-            }}
-          >
+           <GlassCard sx={{ 
+             width: '100%',
+             maxWidth: screen === 'resultados' ? { xs: '95vw', sm: '90vw', md: '1000px' } : { xs: '90vw', sm: '500px' }
+           }}>
             
             <AnimatePresence mode="popLayout">
-              {/* ... mismo motion.div de antes ... */}
               <motion.div
                 key={screen}
                 layout 
@@ -49,10 +85,14 @@ function App() {
                 exit={{ opacity: 0, transition: { duration: 0.15 } }}
                 style={{ width: '100%' }}
               >
+                
                 {screen === 'inicio' && <InicioScreen onComenzarClick={() => setScreen('importar')} />}
                 {screen === 'importar' && <ImportarPDFScreen onEnviarClick={procesarPDF} />}
                 {screen === 'generando' && <LoadingScreen />}
-                {screen === 'resultados' && <ResultadosScreen />}
+                
+                {/* 3. PASAMOS LOS DATOS REALES A LA TABLA */}
+                {screen === 'resultados' && <ResultadosScreen datos={materias} />}
+
               </motion.div>
             </AnimatePresence>
 
