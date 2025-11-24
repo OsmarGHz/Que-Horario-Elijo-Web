@@ -17,8 +17,8 @@ import Divider from '@mui/material/Divider';
 
 const diasSemana = [
   { id: 'L', nombre: 'Lunes' },
-  { id: 'M', nombre: 'Martes' },
-  { id: 'A', nombre: 'Miércoles' },
+  { id: 'A', nombre: 'Martes' },
+  { id: 'M', nombre: 'Miércoles' },
   { id: 'J', nombre: 'Jueves' },
   { id: 'V', nombre: 'Viernes' },
   { id: 'S', nombre: 'Sábado' },

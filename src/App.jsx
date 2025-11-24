@@ -6,10 +6,12 @@ import { AnimatePresence, motion } from 'framer-motion';
 // Importamos Pantallas
 import InicioScreen from './screens/InicioScreen.jsx';
 import ImportarPDFScreen from './screens/ImportarPDFScreen.jsx';
+import ImportarJSONScreen from './screens/ImportarJSONScreen.jsx';
 import LoadingScreen from './screens/LoadingScreen.jsx';
 import ResultadosScreen from './screens/ResultadosScreen.jsx';
 import ConfiguracionScreen from './screens/ConfiguracionScreen.jsx';
 import HorariosScreen from './screens/HorariosScreen.jsx';
+import ErrorScreen from './screens/ErrorScreen.jsx';
 
 // Importamos COMPONENTES (¡Ahora sí los usamos!)
 import Logo from './components/Logo.jsx';
@@ -21,13 +23,46 @@ function App() {
   // 1. NUEVO ESTADO: Para guardar los datos que lleguen de Python
   const [materias, setMaterias] = useState([]);
   const [nrcsSeleccionados, setNrcsSeleccionados] = useState([]);
-  const [combinaciones, setCombinaciones] = useState([]); 
+  const [combinaciones, setCombinaciones] = useState([]);
+  const [horariosJSON, setHorariosJSON] = useState([]); // Para horarios importados desde JSON
+  const [error, setError] = useState({ titulo: '', mensaje: '', pantallaAnterior: '' }); 
 
   const goHome = () => {
     setScreen('inicio');
     setMaterias([]);
     setNrcsSeleccionados([]);
     setCombinaciones([]);
+    setHorariosJSON([]);
+    setError({ titulo: '', mensaje: '', pantallaAnterior: '' });
+  };
+
+  const volverAtras = () => {
+    if (error.pantallaAnterior) {
+      setScreen(error.pantallaAnterior);
+      setError({ titulo: '', mensaje: '', pantallaAnterior: '' });
+    } else {
+      goHome();
+    }
+  };
+
+  // Función para manejar horarios importados desde JSON
+  const handleCargarHorariosJSON = (materias) => {
+    // Convertir las materias del formato JSON al formato de combinación
+    const combinacionFromJSON = materias.map(materia => ({
+      nrc: materia.nrc,
+      materia: materia.nombre,
+      profesor: materia.profesor,
+      horario: '', // No necesario para visualización
+      bloques: materia.bloques.map(b => ({
+        dia: b.dia,
+        inicio: b.horaInicio,
+        fin: b.horaFin,
+        salon: b.salon
+      }))
+    }));
+
+    setHorariosJSON([combinacionFromJSON]);
+    setScreen('horariosJSON');
   };
 
   // 2. Función para generar horarios con la configuración
@@ -54,13 +89,26 @@ function App() {
           setScreen('horarios');
         }, 500);
       } else {
-        alert(result.message || 'No se generaron horarios válidos');
-        setScreen('configuracion');
+        // Mostrar pantalla de error en lugar de alert
+        setError({
+          titulo: 'No se generaron horarios',
+          mensaje: result.message || 'No se encontraron combinaciones válidas con las restricciones dadas. Intenta ajustar los filtros o seleccionar más materias.',
+          pantallaAnterior: 'configuracion'
+        });
+        setTimeout(() => {
+          setScreen('error');
+        }, 500);
       }
     } catch (error) {
       console.error('Error generando horarios:', error);
-      alert('Error al generar horarios. Verifica que el servidor esté corriendo.');
-      setScreen('configuracion');
+      setError({
+        titulo: 'Error de conexión',
+        mensaje: 'No se pudo conectar con el servidor. Verifica que el backend esté corriendo en http://127.0.0.1:8000/',
+        pantallaAnterior: 'configuracion'
+      });
+      setTimeout(() => {
+        setScreen('error');
+      }, 500);
     }
   };
 
@@ -98,14 +146,27 @@ function App() {
           setScreen('resultados');
         }, 500); 
       } else {
-        alert("Error del servidor: " + result.message);
-        setScreen('inicio');
+        // Mostrar pantalla de error en lugar de alert
+        setError({
+          titulo: 'Error al procesar PDF',
+          mensaje: result.message || 'No se pudieron extraer las materias del archivo PDF. Verifica que el archivo tenga el formato correcto de programación académica.',
+          pantallaAnterior: 'importar'
+        });
+        setTimeout(() => {
+          setScreen('error');
+        }, 500);
       }
 
     } catch (error) {
       console.error("Error de conexión:", error);
-      alert("No se pudo conectar con el backend. ¿Está corriendo uvicorn?");
-      setScreen('inicio');
+      setError({
+        titulo: 'Error de conexión',
+        mensaje: 'No se pudo conectar con el servidor. Verifica que el backend esté corriendo en http://127.0.0.1:8000/ ejecutando: python -m uvicorn app:app --reload',
+        pantallaAnterior: 'importar'
+      });
+      setTimeout(() => {
+        setScreen('error');
+      }, 500);
     }
   };
 
@@ -119,7 +180,7 @@ function App() {
           
            <GlassCard sx={{ 
              width: '100%',
-             maxWidth: (screen === 'resultados' || screen === 'configuracion' || screen === 'horarios') ? { xs: '95vw', sm: '90vw', md: '1000px' } : { xs: '90vw', sm: '500px' }
+             maxWidth: (screen === 'resultados' || screen === 'configuracion' || screen === 'horarios' || screen === 'horariosJSON') ? { xs: '95vw', sm: '90vw', md: '1000px' } : { xs: '90vw', sm: '500px' }
            }}>
             
             <AnimatePresence mode="popLayout">
@@ -132,8 +193,14 @@ function App() {
                 style={{ width: '100%' }}
               >
                 
-                {screen === 'inicio' && <InicioScreen onComenzarClick={() => setScreen('importar')} />}
+                {screen === 'inicio' && (
+                  <InicioScreen 
+                    onComenzarClick={() => setScreen('importar')}
+                    onImportarJSONClick={() => setScreen('importarJSON')}
+                  />
+                )}
                 {screen === 'importar' && <ImportarPDFScreen onEnviarClick={procesarPDF} />}
+                {screen === 'importarJSON' && <ImportarJSONScreen onCargarHorarios={handleCargarHorariosJSON} />}
                 {screen === 'generando' && <LoadingScreen />}
                 
                 {/* 5. PASAMOS LOS DATOS REALES A LA TABLA */}
@@ -144,6 +211,19 @@ function App() {
                 
                 {/* 7. PANTALLA DE HORARIOS GENERADOS */}
                 {screen === 'horarios' && <HorariosScreen combinaciones={combinaciones} />}
+                
+                {/* 8. PANTALLA DE HORARIOS IMPORTADOS DESDE JSON */}
+                {screen === 'horariosJSON' && <HorariosScreen combinaciones={horariosJSON} />}
+                
+                {/* 9. PANTALLA DE ERROR */}
+                {screen === 'error' && (
+                  <ErrorScreen 
+                    titulo={error.titulo}
+                    mensaje={error.mensaje}
+                    onVolverInicio={goHome}
+                    onVolverAtras={error.pantallaAnterior ? volverAtras : null}
+                  />
+                )}
 
               </motion.div>
             </AnimatePresence>

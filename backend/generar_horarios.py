@@ -133,6 +133,12 @@ def generar_combinaciones(df_materias, nrcs_seleccionados, config):
             continue
         
         for combo in combinations(df_filtrado.itertuples(index=False), num_materias):
+            # Verificar que no haya materias duplicadas (misma materia, diferente sección)
+            nombres_materias = [materia.materia for materia in combo]
+            if len(nombres_materias) != len(set(nombres_materias)):
+                # Hay materias duplicadas, saltar esta combinación
+                continue
+            
             # Verificar conflictos entre materias
             valida = True
             todos_bloques = []

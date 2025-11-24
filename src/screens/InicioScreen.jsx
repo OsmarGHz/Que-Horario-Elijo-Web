@@ -2,8 +2,9 @@ import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import FileUploadIcon from '@mui/icons-material/FileUpload';
 
-function InicioScreen({ onComenzarClick }) {
+function InicioScreen({ onComenzarClick, onImportarJSONClick }) {
   return (
     <Box
       sx={{
@@ -24,21 +25,41 @@ function InicioScreen({ onComenzarClick }) {
         Tu asistente de horarios universitario
       </Typography>
 
-      <Button
-        variant="contained"
-        size="large"
-        onClick={onComenzarClick}
-        endIcon={<ArrowForwardIcon />}
-        sx={{ 
-          mt: 2,
-          px: 4,
-          borderRadius: 50,
-          background: '#1e3c72',
-          '&:hover': { background: '#2a5298' }
-        }} 
-      >
-        Comenzar
-      </Button>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 2, width: '100%', maxWidth: 400 }}>
+        <Button
+          variant="contained"
+          size="large"
+          onClick={onComenzarClick}
+          endIcon={<ArrowForwardIcon />}
+          sx={{ 
+            px: 4,
+            borderRadius: 50,
+            background: '#1e3c72',
+            '&:hover': { background: '#2a5298' }
+          }} 
+        >
+          Generar Nuevo Horario
+        </Button>
+
+        <Button
+          variant="outlined"
+          size="large"
+          onClick={onImportarJSONClick}
+          startIcon={<FileUploadIcon />}
+          sx={{ 
+            px: 4,
+            borderRadius: 50,
+            borderColor: '#1e3c72',
+            color: '#1e3c72',
+            '&:hover': { 
+              borderColor: '#2a5298',
+              bgcolor: 'rgba(30,60,114,0.05)'
+            }
+          }} 
+        >
+          Importar Horarios (JSON)
+        </Button>
+      </Box>
     </Box>
   );
 }
