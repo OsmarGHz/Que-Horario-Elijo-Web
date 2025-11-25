@@ -17,7 +17,10 @@ df_materias_completo = None
 # Permisos para que React hable con Python
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"], 
+    allow_origins=[
+        "http://localhost:5173",
+        "https://osmarghz.github.io"
+    ], 
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
