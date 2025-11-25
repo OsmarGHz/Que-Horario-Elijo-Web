@@ -17,8 +17,6 @@ import HorariosScreen from './screens/HorariosScreen.jsx';
 import ErrorScreen from './screens/ErrorScreen.jsx';
 import PrivacyPolicyScreen from './screens/PrivacyPolicyScreen.jsx';
 import TermsOfServiceScreen from './screens/TermsOfServiceScreen.jsx';
-import PrivacyPolicyScreen from './screens/PrivacyPolicyScreen.jsx';
-import TermsOfServiceScreen from './screens/TermsOfServiceScreen.jsx';
 
 // Importamos COMPONENTES (¡Ahora sí los usamos!)
 import Logo from './components/Logo.jsx';
