@@ -17,6 +17,10 @@ import ErrorScreen from './screens/ErrorScreen.jsx';
 import Logo from './components/Logo.jsx';
 import GlassCard from './components/GlassCard.jsx';
 
+// Importar utilidades JavaScript para procesamiento local
+import { procesarPDF as procesarPDFLocal } from './utils/pdfProcessor.js';
+import { generarCombinaciones, calcularEstadisticas } from './utils/scheduleGenerator.js';
+
 function App() {
   const [screen, setScreen] = useState('inicio');
   
@@ -65,34 +69,45 @@ function App() {
     setScreen('horariosJSON');
   };
 
-  // 2. Función para generar horarios con la configuración
+  // 2. Función para generar horarios con la configuración (JAVASCRIPT LOCAL)
   const generarHorarios = async (config) => {
     setScreen('generando'); // Mostrar pantalla de carga
 
     try {
-      const response = await fetch('http://127.0.0.1:8000/generar-horarios/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          nrcs: nrcsSeleccionados,
-          config: config
-        })
-      });
+      // Filtrar solo las materias seleccionadas por NRC
+      const materiasSeleccionadas = materias
+        .filter(m => nrcsSeleccionados.includes(m.nrc))
+        .map(m => ({
+          nrc: m.nrc,
+          materia: m.materia,
+          profesor: m.profesor,
+          bloques: m._bloques || [] // Usar los bloques guardados internamente
+        }));
 
-      const result = await response.json();
+      console.log('Materias seleccionadas para generar combinaciones:', materiasSeleccionadas);
 
-      if (result.status === 'success') {
-        console.log('Combinaciones generadas:', result.data);
-        setCombinaciones(result.data);
+      // Generar combinaciones localmente
+      const combinacionesGeneradas = generarCombinaciones(materiasSeleccionadas, config);
+
+      if (combinacionesGeneradas.length > 0) {
+        console.log('Combinaciones generadas:', combinacionesGeneradas);
+        
+        // Calcular estadísticas para cada combinación
+        const combinacionesConStats = combinacionesGeneradas.map(combo => ({
+          ...combo,
+          estadisticas: calcularEstadisticas(combo.materias)
+        }));
+        
+        setCombinaciones(combinacionesConStats);
         
         setTimeout(() => {
           setScreen('horarios');
         }, 500);
       } else {
-        // Mostrar pantalla de error en lugar de alert
+        // Mostrar pantalla de error cuando no hay combinaciones
         setError({
           titulo: 'No se generaron horarios',
-          mensaje: result.message || 'No se encontraron combinaciones válidas con las restricciones dadas. Intenta ajustar los filtros o seleccionar más materias.',
+          mensaje: 'No se encontraron combinaciones válidas con las restricciones dadas. Intenta ajustar los filtros o seleccionar más materias.',
           pantallaAnterior: 'configuracion'
         });
         setTimeout(() => {
@@ -102,8 +117,8 @@ function App() {
     } catch (error) {
       console.error('Error generando horarios:', error);
       setError({
-        titulo: 'Error de conexión',
-        mensaje: 'No se pudo conectar con el servidor. Verifica que el backend esté corriendo en http://127.0.0.1:8000/',
+        titulo: 'Error al generar horarios',
+        mensaje: error.message || 'Ocurrió un error al procesar las combinaciones de horarios.',
         pantallaAnterior: 'configuracion'
       });
       setTimeout(() => {
@@ -118,50 +133,42 @@ function App() {
     setScreen('configuracion');
   };
 
-  // 4. LÓGICA REAL DE CONEXIÓN
+  // 4. LÓGICA LOCAL (sin backend) - Procesamiento de PDF con JavaScript
   const procesarPDF = async (file) => {
     if (!file) return;
 
     setScreen('generando'); // Muestra la pantalla de carga
 
-    // Preparamos el paquete para enviar
-    const formData = new FormData();
-    formData.append('file', file);
-
     try {
-      // Enviamos el archivo a tu servidor Python
-      const response = await fetch('http://127.0.0.1:8000/upload-pdf/', {
-        method: 'POST',
-        body: formData,
-      });
-
-      const result = await response.json();
-
-      if (result.status === 'success') {
-        console.log("Datos recibidos:", result.data);
-        setMaterias(result.data); // Guardamos los datos en el estado
-        
-        // Pequeño delay estético para que se vea la animación de carga
-        setTimeout(() => {
-          setScreen('resultados');
-        }, 500); 
-      } else {
-        // Mostrar pantalla de error en lugar de alert
-        setError({
-          titulo: 'Error al procesar PDF',
-          mensaje: result.message || 'No se pudieron extraer las materias del archivo PDF. Verifica que el archivo tenga el formato correcto de programación académica.',
-          pantallaAnterior: 'importar'
-        });
-        setTimeout(() => {
-          setScreen('error');
-        }, 500);
-      }
-
+      // Procesar el PDF localmente en el navegador
+      const materiasExtraidas = await procesarPDFLocal(file);
+      
+      console.log("Materias extraídas:", materiasExtraidas);
+      
+      // Formatear las materias al formato esperado por ResultadosScreen
+      const materiasFormateadas = materiasExtraidas.map(materia => ({
+        nrc: materia.nrc,
+        materia: materia.materia,
+        profesor: materia.profesor,
+        horario: materia.bloques.map(b => 
+          `${b.dia} ${b.inicio}-${b.fin} | ${b.salon}`
+        ).join('\n'),
+        // Datos privados para generar combinaciones
+        _bloques: materia.bloques
+      }));
+      
+      setMaterias(materiasFormateadas);
+      
+      // Pequeño delay estético
+      setTimeout(() => {
+        setScreen('resultados');
+      }, 500);
+      
     } catch (error) {
-      console.error("Error de conexión:", error);
+      console.error("Error al procesar PDF:", error);
       setError({
-        titulo: 'Error de conexión',
-        mensaje: 'No se pudo conectar con el servidor. Verifica que el backend esté corriendo en http://127.0.0.1:8000/ ejecutando: python -m uvicorn app:app --reload',
+        titulo: 'Error al procesar PDF',
+        mensaje: error.message || 'No se pudieron extraer las materias del archivo PDF. Verifica que el archivo tenga el formato correcto de programación académica.',
         pantallaAnterior: 'importar'
       });
       setTimeout(() => {
