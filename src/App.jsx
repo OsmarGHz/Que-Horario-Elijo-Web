@@ -77,6 +77,7 @@ function App() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          materias: materias, // Enviar todas las materias con sus bloques
           nrcs: nrcsSeleccionados,
           config: config
         })

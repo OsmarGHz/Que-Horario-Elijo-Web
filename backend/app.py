@@ -72,32 +72,37 @@ async def upload_pdf(file: UploadFile = File(...)):
 @app.post("/generar-horarios/")
 async def generar_horarios_endpoint(payload: Dict[str, Any] = Body(...)):
     """
-    Recibe los NRCs seleccionados y la configuración, y devuelve combinaciones válidas.
+    Recibe las materias completas, los NRCs seleccionados y la configuración,
+    y devuelve combinaciones válidas.
     
     payload: {
+        "materias": [lista completa de materias con bloques],
         "nrcs": ["12345", "67890", ...],
-        "config": {
-            "minMaterias": 3,
-            "maxMaterias": 6,
-            "maxHorasEstancia": 10,
-            "restricciones": { "L": { "habilitado": true, "horaInicio": "07:00", "horaFin": "22:00" }, ... }
-        }
+        "config": { ... }
     }
     """
     global df_materias_completo
     
     try:
-        if df_materias_completo is None or df_materias_completo.empty:
-            return {"status": "error", "message": "No hay materias cargadas. Sube un PDF primero."}
-        
+        # Intentar obtener materias del payload primero
+        materias_data = payload.get("materias")
         nrcs_seleccionados = payload.get("nrcs", [])
         config = payload.get("config", {})
+        
+        # Si vienen materias en el payload, usarlas (mejor para producción sin estado)
+        if materias_data:
+            df_materias = pd.DataFrame(materias_data)
+        # Fallback: usar las materias en memoria (para compatibilidad local)
+        elif df_materias_completo is not None and not df_materias_completo.empty:
+            df_materias = df_materias_completo
+        else:
+            return {"status": "error", "message": "No hay materias cargadas. Sube un PDF primero."}
         
         if not nrcs_seleccionados:
             return {"status": "error", "message": "No se seleccionaron materias"}
         
         # Generar combinaciones
-        combinaciones = generar_combinaciones(df_materias_completo, nrcs_seleccionados, config)
+        combinaciones = generar_combinaciones(df_materias, nrcs_seleccionados, config)
         
         if not combinaciones:
             return {
