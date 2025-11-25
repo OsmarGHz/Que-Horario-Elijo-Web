@@ -1,10 +1,11 @@
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
+import Link from '@mui/material/Link';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import FileUploadIcon from '@mui/icons-material/FileUpload';
 
-function InicioScreen({ onComenzarClick, onImportarJSONClick }) {
+function InicioScreen({ onComenzarClick, onImportarJSONClick, onPrivacyClick, onTermsClick }) {
   return (
     <Box
       sx={{
@@ -59,6 +60,25 @@ function InicioScreen({ onComenzarClick, onImportarJSONClick }) {
         >
           Importar Horarios (JSON)
         </Button>
+      </Box>
+
+      {/* Footer con links legales */}
+      <Box sx={{ mt: 4, display: 'flex', gap: 2, fontSize: '0.875rem', color: 'text.secondary' }}>
+        <Link 
+          component="button" 
+          onClick={onPrivacyClick}
+          sx={{ textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
+        >
+          Política de Privacidad
+        </Link>
+        <Typography>•</Typography>
+        <Link 
+          component="button" 
+          onClick={onTermsClick}
+          sx={{ textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
+        >
+          Términos de Servicio
+        </Link>
       </Box>
     </Box>
   );

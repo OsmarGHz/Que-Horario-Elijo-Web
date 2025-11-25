@@ -43,9 +43,9 @@ function ImportarPDFScreen({ onEnviarClick }) {
       </Typography>
 
       <Box sx={{ bgcolor: '#eee', p: 2, borderRadius: 2, width: '100%' }}>
-        <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse varius enim in eros elementum tristique.</p>
-        <p>Duis cursus, mi quis viverra ornare, eros dolor interdum nulla, ut commodo diam libero vitae erat.</p>
-        <p>Aenean faucibus nibh et justo cursus id rutrum lorem imperdiet. Nunc ut sem vitae risus tristique posuere.</p>
+        <p>De momento soporta el formato de FCC Buap.</p>
+        <p>Proximamente soportará más formatos :)</p>
+        <p>Apoya esta prueba gratuita mientras está en desarrollo.</p>
       </Box>
 
       <Typography variant="body1" color="text.secondary">

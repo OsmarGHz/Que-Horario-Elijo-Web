@@ -15,6 +15,10 @@ import ResultadosScreen from './screens/ResultadosScreen.jsx';
 import ConfiguracionScreen from './screens/ConfiguracionScreen.jsx';
 import HorariosScreen from './screens/HorariosScreen.jsx';
 import ErrorScreen from './screens/ErrorScreen.jsx';
+import PrivacyPolicyScreen from './screens/PrivacyPolicyScreen.jsx';
+import TermsOfServiceScreen from './screens/TermsOfServiceScreen.jsx';
+import PrivacyPolicyScreen from './screens/PrivacyPolicyScreen.jsx';
+import TermsOfServiceScreen from './screens/TermsOfServiceScreen.jsx';
 
 // Importamos COMPONENTES (¡Ahora sí los usamos!)
 import Logo from './components/Logo.jsx';
@@ -201,6 +205,8 @@ function App() {
                   <InicioScreen 
                     onComenzarClick={() => setScreen('importar')}
                     onImportarJSONClick={() => setScreen('importarJSON')}
+                    onPrivacyClick={() => setScreen('privacy')}
+                    onTermsClick={() => setScreen('terms')}
                   />
                 )}
                 {screen === 'importar' && <ImportarPDFScreen onEnviarClick={procesarPDF} />}
@@ -228,6 +234,10 @@ function App() {
                     onVolverAtras={error.pantallaAnterior ? volverAtras : null}
                   />
                 )}
+                
+                {/* 10. PÁGINAS LEGALES */}
+                {screen === 'privacy' && <PrivacyPolicyScreen />}
+                {screen === 'terms' && <TermsOfServiceScreen />}
 
               </motion.div>
             </AnimatePresence>
