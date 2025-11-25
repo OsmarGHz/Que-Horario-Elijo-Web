@@ -129,8 +129,11 @@ function GoogleCalendarModal({ open, onClose, materias, isSignedIn, onSignIn, on
       <DialogContent sx={{ mt: 2 }}>
         {!isSignedIn ? (
           <Box sx={{ textAlign: 'center', py: 3 }}>
-            <Typography variant="body1" sx={{ mb: 3 }}>
-              Debes iniciar sesión con tu cuenta de Google para continuar
+            <Typography variant="body1" sx={{ mb: 2 }}>
+              Debes iniciar sesión con tu cuenta de Google para continuar.
+            </Typography>
+            <Typography variant="body2" sx={{ mb: 3, color: 'text.secondary', fontStyle: 'italic' }}>
+              El aviso "Google no verificó la App", es normal por los permisos de calendario requeridos. Únicamente se usan para crear eventos o calendarios nuevos.
             </Typography>
             <Button
               variant="contained"

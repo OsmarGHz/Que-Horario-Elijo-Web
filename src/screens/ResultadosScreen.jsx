@@ -97,7 +97,7 @@ function ResultadosScreen({ datos = [], onSiguienteClick }) {
           ¡Listo!
         </Typography>
         <Typography variant="body1" color="text.secondary">
-          Encontramos {datos.length} materias disponibles.
+          Encontramos {datos.length} materias disponibles. Selecciona todas las opciones de profesores que estés considerando. Luego da clic en "Siguiente" para continuar. <CalendarMonthIcon sx={{ verticalAlign: 'middle' }} />
         </Typography>
       </Box>
 

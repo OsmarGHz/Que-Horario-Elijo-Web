@@ -140,7 +140,7 @@ function ConfiguracionScreen({ onGenerarClick }) {
           onChange={(e) => setMaxHorasEstancia(Math.max(1, parseInt(e.target.value) || 1))}
           inputProps={{ min: 1, max: 24 }}
           variant="outlined"
-          helperText="Máximo número de horas consecutivas por día"
+          helperText="Tiempo total desde la primera hasta la última clase del día (incluye huecos libres)"
         />
       </Box>
 
