@@ -3,6 +3,9 @@ import Container from '@mui/material/Container';
 import Box from '@mui/material/Box';
 import { AnimatePresence, motion } from 'framer-motion';
 
+// API URL desde variables de entorno
+const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
+
 // Importamos Pantallas
 import InicioScreen from './screens/InicioScreen.jsx';
 import ImportarPDFScreen from './screens/ImportarPDFScreen.jsx';
@@ -70,7 +73,7 @@ function App() {
     setScreen('generando'); // Mostrar pantalla de carga
 
     try {
-      const response = await fetch('http://127.0.0.1:8000/generar-horarios/', {
+      const response = await fetch(`${API_URL}/generar-horarios/`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -103,7 +106,7 @@ function App() {
       console.error('Error generando horarios:', error);
       setError({
         titulo: 'Error de conexión',
-        mensaje: 'No se pudo conectar con el servidor. Verifica que el backend esté corriendo en http://127.0.0.1:8000/',
+        mensaje: 'No se pudo conectar con el servidor. Por favor, intenta nuevamente en unos momentos.',
         pantallaAnterior: 'configuracion'
       });
       setTimeout(() => {
@@ -130,7 +133,7 @@ function App() {
 
     try {
       // Enviamos el archivo a tu servidor Python
-      const response = await fetch('http://127.0.0.1:8000/upload-pdf/', {
+      const response = await fetch(`${API_URL}/upload-pdf/`, {
         method: 'POST',
         body: formData,
       });
@@ -161,7 +164,7 @@ function App() {
       console.error("Error de conexión:", error);
       setError({
         titulo: 'Error de conexión',
-        mensaje: 'No se pudo conectar con el servidor. Verifica que el backend esté corriendo en http://127.0.0.1:8000/ ejecutando: python -m uvicorn app:app --reload',
+        mensaje: 'No se pudo conectar con el servidor. Por favor, intenta nuevamente en unos momentos.',
         pantallaAnterior: 'importar'
       });
       setTimeout(() => {

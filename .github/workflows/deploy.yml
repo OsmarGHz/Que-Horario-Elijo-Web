@@ -36,6 +36,7 @@ jobs:
         env:
           VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
           VITE_GOOGLE_API_KEY: ${{ secrets.VITE_GOOGLE_API_KEY }}
+          VITE_API_URL: https://que-horario-elijo-api-c8a718acae93.herokuapp.com
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
