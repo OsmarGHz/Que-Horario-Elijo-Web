@@ -1,5 +1,6 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import logoQHE from '../assets/QHE.png';
 
 function Logo({ onClick }) {
   return (
@@ -7,15 +8,21 @@ function Logo({ onClick }) {
       <Button 
         onClick={onClick} 
         sx={{ 
-          textTransform: 'none', 
-          color: '#1e3c72', 
-          fontWeight: 'bold', 
-          fontSize: '1.2rem', 
-          letterSpacing: 1,
-          '&:hover': { backgroundColor: 'rgba(255,255,255,0.2)' }
+          textTransform: 'none',
+          padding: 0,
+          minWidth: 'auto',
+          '&:hover': { backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 2 }
         }}
       >
-        QHE
+        <img 
+          src={logoQHE} 
+          alt="QHE Logo" 
+          style={{ 
+            height: '48px',
+            width: 'auto',
+            display: 'block'
+          }} 
+        />
       </Button>
     </Box>
   );
