@@ -44,12 +44,23 @@ function ImportarPDFScreen({ onEnviarClick }) {
 
       <Box sx={{ bgcolor: '#eee', p: 2, borderRadius: 2, width: '100%' }}>
         <p>De momento soporta el formato de FCC Buap.</p>
+        <p>
+          Puedes descargar tu archivo PDF{' '}
+          <a 
+            href="https://www.cs.buap.mx/~secreacademica/Servicios-Escolares.html" 
+            target="_blank" 
+            rel="noopener noreferrer"
+            style={{ color: '#1e3c72', fontWeight: 'bold', textDecoration: 'underline' }}
+          >
+            AQUÍ
+          </a>
+          , en la sección de Horarios (ubicada a mitad de la página). Busca tu licenciatura y descarga el PDF correspondiente.
+        </p>
         <p>Proximamente soportará más formatos :)</p>
-        <p>Apoya esta prueba gratuita mientras está en desarrollo.</p>
       </Box>
 
       <Typography variant="body1" color="text.secondary">
-        Sube el PDF oficial de horarios de tu facultad.
+        Sube el PDF oficial de horarios de tu carrera.
       </Typography>
 
       <Stack spacing={2} direction="column" alignItems="center" sx={{ mt: 2, width: '100%' }}>
