@@ -1,20 +1,36 @@
-import { Box, Typography, Container } from '@mui/material';
-import GlassCard from '../components/GlassCard';
+import { Box, Typography } from '@mui/material';
 
 function TermsOfServiceScreen() {
   return (
-    <Container maxWidth="md" sx={{ py: 4 }}>
-      <GlassCard>
-        <Box sx={{ p: 4 }}>
+    <Box sx={{ 
+      p: { xs: 3, sm: 5 }, 
+      width: '100%', 
+      maxHeight: '70vh', 
+      overflowY: 'auto',
+      '&::-webkit-scrollbar': {
+        width: '8px',
+      },
+      '&::-webkit-scrollbar-track': {
+        background: 'rgba(0,0,0,0.05)',
+        borderRadius: '10px',
+      },
+      '&::-webkit-scrollbar-thumb': {
+        background: 'rgba(30,60,114,0.3)',
+        borderRadius: '10px',
+        '&:hover': {
+          background: 'rgba(30,60,114,0.5)',
+        },
+      },
+    }}>
           <Typography variant="h4" gutterBottom sx={{ fontWeight: 'bold', color: '#1e3c72' }}>
             Términos de Servicio
           </Typography>
           
-          <Typography variant="caption" color="text.secondary" paragraph>
+          <Typography variant="caption" color="text.secondary" paragraph sx={{ mb: 3 }}>
             Última actualización: 25 de noviembre de 2025
           </Typography>
 
-          <Typography variant="h6" gutterBottom sx={{ mt: 3, fontWeight: 'bold' }}>
+          <Typography variant="h6" gutterBottom sx={{ mt: 4, fontWeight: 'bold' }}>
             1. Aceptación de términos
           </Typography>
           <Typography paragraph>
@@ -93,9 +109,7 @@ function TermsOfServiceScreen() {
             <strong>Email:</strong> [TU_CORREO_AQUÍ]<br/>
             <strong>GitHub:</strong> github.com/OsmarGHz
           </Typography>
-        </Box>
-      </GlassCard>
-    </Container>
+    </Box>
   );
 }
 

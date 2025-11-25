@@ -22,9 +22,14 @@ function InicioScreen({ onComenzarClick, onImportarJSONClick, onPrivacyClick, on
         ¿Que Horario Elijo?
       </Typography>
 
-      <Typography variant="h6" component="h2" sx={{ opacity: 0.8, color: '#1e293b' }}>
+      {/* <Typography variant="h6" component="h2" sx={{ opacity: 0.8, color: '#1e293b' }}>
         Tu asistente de horarios universitario
+      </Typography> */}
+
+      <Typography variant="body1" component="h3" sx={{ opacity: 0.7, color: '#1e293b', fontSize: '0.95rem' }}>
+        Crea combinaciones de materias, descarga horarios y expórtalos a Google Calendar en pocos pasos.
       </Typography>
+
 
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 2, width: '100%', maxWidth: 400 }}>
         <Button
@@ -39,7 +44,7 @@ function InicioScreen({ onComenzarClick, onImportarJSONClick, onPrivacyClick, on
             '&:hover': { background: '#2a5298' }
           }} 
         >
-          Generar Nuevo Horario
+          Comenzar
         </Button>
 
         <Button
@@ -63,7 +68,7 @@ function InicioScreen({ onComenzarClick, onImportarJSONClick, onPrivacyClick, on
       </Box>
 
       {/* Footer con links legales */}
-      <Box sx={{ mt: 4, display: 'flex', gap: 2, fontSize: '0.875rem', color: 'text.secondary' }}>
+      <Box sx={{ mt: 2, display: 'flex', gap: 2, fontSize: '0.875rem', color: 'text.secondary' }}>
         <Link 
           component="button" 
           onClick={onPrivacyClick}
