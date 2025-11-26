@@ -12,11 +12,15 @@ import TableRow from '@mui/material/TableRow';
 import Checkbox from '@mui/material/Checkbox';
 import TableSortLabel from '@mui/material/TableSortLabel';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
+import TextField from '@mui/material/TextField';
+import InputAdornment from '@mui/material/InputAdornment';
+import SearchIcon from '@mui/icons-material/Search';
 
 function ResultadosScreen({ datos = [], onSiguienteClick }) {
   const [orderBy, setOrderBy] = useState('materia'); // Campo por el que ordenar
   const [order, setOrder] = useState('asc'); // 'asc' o 'desc'
   const [seleccionados, setSeleccionados] = useState(new Set()); // NRCs seleccionados
+  const [busqueda, setBusqueda] = useState(''); // Estado para el buscador
   
   // Función para cambiar el ordenamiento
   const handleSort = (campo) => {
@@ -49,11 +53,28 @@ function ResultadosScreen({ datos = [], onSiguienteClick }) {
   const todasSeleccionadas = datos.length > 0 && seleccionados.size === datos.length;
   const algunaSeleccionada = seleccionados.size > 0 && seleccionados.size < datos.length;
   
+  // Filtrar datos según la búsqueda
+  const datosFiltrados = useMemo(() => {
+    if (!datos || datos.length === 0) return [];
+    if (!busqueda.trim()) return datos;
+    
+    const busquedaLower = busqueda.toLowerCase().trim();
+    return datos.filter(row => {
+      const nrc = String(row.nrc || '').toLowerCase();
+      const materia = String(row.materia || '').toLowerCase();
+      const profesor = String(row.profesor || '').toLowerCase();
+      
+      return nrc.includes(busquedaLower) || 
+             materia.includes(busquedaLower) || 
+             profesor.includes(busquedaLower);
+    });
+  }, [datos, busqueda]);
+  
   // Ordenar los datos de forma eficiente con useMemo
   const datosOrdenados = useMemo(() => {
-    if (!datos || datos.length === 0) return [];
+    if (!datosFiltrados || datosFiltrados.length === 0) return [];
     
-    return [...datos].sort((a, b) => {
+    return [...datosFiltrados].sort((a, b) => {
       let valorA = a[orderBy] || '';
       let valorB = b[orderBy] || '';
       
@@ -65,7 +86,7 @@ function ResultadosScreen({ datos = [], onSiguienteClick }) {
       if (valorA > valorB) return order === 'asc' ? 1 : -1;
       return 0;
     });
-  }, [datos, orderBy, order]);
+  }, [datosFiltrados, orderBy, order]);
   
   if (datos.length === 0) {
     return (
@@ -100,6 +121,42 @@ function ResultadosScreen({ datos = [], onSiguienteClick }) {
           Encontramos {datos.length} materias disponibles. Selecciona todas las opciones de profesores que estés considerando. Luego da clic en "Siguiente" para continuar. <CalendarMonthIcon sx={{ verticalAlign: 'middle' }} />
         </Typography>
       </Box>
+
+      {/* Buscador */}
+      <TextField
+        fullWidth
+        variant="outlined"
+        placeholder="Buscar por materia, profesor o NRC..."
+        value={busqueda}
+        onChange={(e) => setBusqueda(e.target.value)}
+        InputProps={{
+          startAdornment: (
+            <InputAdornment position="start">
+              <SearchIcon sx={{ color: '#1e3c72' }} />
+            </InputAdornment>
+          ),
+        }}
+        sx={{
+          maxWidth: 600,
+          bgcolor: 'rgba(255,255,255,0.7)',
+          borderRadius: 2,
+          '& .MuiOutlinedInput-root': {
+            '&:hover fieldset': {
+              borderColor: '#1e3c72',
+            },
+            '&.Mui-focused fieldset': {
+              borderColor: '#1e3c72',
+            },
+          },
+        }}
+      />
+
+      {/* Mostrar contador de resultados filtrados */}
+      {busqueda && (
+        <Typography variant="body2" color="text.secondary">
+          Mostrando {datosOrdenados.length} de {datos.length} materias
+        </Typography>
+      )}
 
       <TableContainer sx={{ 
         maxHeight: { xs: 500, md: 600 }, 
