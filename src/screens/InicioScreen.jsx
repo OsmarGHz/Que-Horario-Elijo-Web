@@ -48,7 +48,7 @@ function InicioScreen({ onComenzarClick, onImportarJSONClick, onPrivacyClick, on
       </Typography> */}
 
       <Typography variant="body1" component="h3" sx={{ opacity: 0.7, color: '#1e293b', fontSize: '0.95rem' }}>
-        Crea combinaciones de materias, descarga horarios y expórtalos a Google Calendar en pocos pasos.
+        Crea combinaciones de materias, descarga horarios y expórtalos a Excel o Google Calendar en pocos pasos.
       </Typography>
 
       {/* Contador de exportaciones - Siempre visible */}
