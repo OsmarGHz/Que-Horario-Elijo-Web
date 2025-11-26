@@ -22,6 +22,8 @@ import ExcelJS from 'exceljs';
 import { useGoogleCalendar } from '../hooks/useGoogleCalendar';
 import GoogleCalendarModal from '../components/GoogleCalendarModal';
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
+
 const DIAS_SEMANA = ['L', 'A', 'M', 'J', 'V', 'S', 'D'];
 const NOMBRES_DIAS = {
   'L': 'Lunes',
@@ -122,6 +124,18 @@ function HorariosScreen({ combinaciones = [] }) {
     setIndiceActual(0); // Resetear al primer horario cuando cambia el orden
   };
 
+  // Función para incrementar el contador en el backend
+  const incrementarContadorExportaciones = async () => {
+    try {
+      await fetch(`${API_URL}/stats/increment-export`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+    } catch (error) {
+      console.error('Error incrementando contador:', error);
+    }
+  };
+
   // Función para exportar horario en JSON
   const exportarJSON = () => {
     const horarioExportable = {
@@ -196,6 +210,9 @@ function HorariosScreen({ combinaciones = [] }) {
     link.download = `horario_${fecha}_combinacion_${indiceActual + 1}.json`;
     link.click();
     window.URL.revokeObjectURL(url);
+    
+    // Incrementar contador
+    incrementarContadorExportaciones();
   };
 
   // Función para descargar horario en Excel
@@ -469,6 +486,9 @@ function HorariosScreen({ combinaciones = [] }) {
     link.download = `horario_${fecha}_combinacion_${indiceActual + 1}.xlsx`;
     link.click();
     window.URL.revokeObjectURL(url);
+    
+    // Incrementar contador
+    incrementarContadorExportaciones();
   };
 
   // Construir estructura del calendario
@@ -851,6 +871,8 @@ function HorariosScreen({ combinaciones = [] }) {
         onSignIn={signIn}
         onEnviar={async (fechaInicio, fechaFin, calendarId) => {
           await enviarHorarioCompleto(combinacionActual, fechaInicio, fechaFin, calendarId);
+          // Incrementar contador después de enviar exitosamente
+          incrementarContadorExportaciones();
         }}
         onObtenerCalendarios={obtenerCalendarios}
         onCrearCalendario={crearCalendario}

@@ -1,5 +1,6 @@
 import shutil
 import os
+import json
 import pandas as pd
 from fastapi import FastAPI, UploadFile, File, Body
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,6 +14,28 @@ app = FastAPI()
 
 # Variable global para guardar el DataFrame completo (con columnas privadas)
 df_materias_completo = None
+
+# Archivo para persistir el contador
+STATS_FILE = 'stats.json'
+
+# Función para cargar estadísticas
+def cargar_stats():
+    if os.path.exists(STATS_FILE):
+        try:
+            with open(STATS_FILE, 'r') as f:
+                return json.load(f)
+        except:
+            return {'export_counter': 0}
+    return {'export_counter': 0}
+
+# Función para guardar estadísticas
+def guardar_stats(stats):
+    with open(STATS_FILE, 'w') as f:
+        json.dump(stats, f)
+
+# Cargar contador al iniciar
+stats = cargar_stats()
+export_counter = stats['export_counter']
 
 # Permisos para que React hable con Python
 app.add_middleware(
@@ -119,6 +142,30 @@ async def generar_horarios_endpoint(payload: Dict[str, Any] = Body(...)):
     
     except Exception as e:
         return {"status": "error", "message": f"Error generando horarios: {str(e)}"}
+
+@app.get("/stats/exports")
+async def get_export_stats():
+    """
+    Retorna el contador global de horarios exportados.
+    """
+    global export_counter
+    return {
+        "status": "success",
+        "total_exports": export_counter
+    }
+
+@app.post("/stats/increment-export")
+async def increment_export():
+    """
+    Incrementa el contador de exportaciones y lo persiste.
+    """
+    global export_counter
+    export_counter += 1
+    guardar_stats({'export_counter': export_counter})
+    return {
+        "status": "success",
+        "total_exports": export_counter
+    }
 # import os
 # import pandas as pd
 # from fastapi import FastAPI, UploadFile, File

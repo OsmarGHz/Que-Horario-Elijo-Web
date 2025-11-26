@@ -18,6 +18,9 @@ dist-ssr
 .env.development.local
 .env.production.local
 
+# Backend stats
+backend/stats.json
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
