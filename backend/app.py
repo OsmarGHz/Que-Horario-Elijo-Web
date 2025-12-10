@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from typing import List, Dict, Any
 from dotenv import load_dotenv
 from supabase import create_client, Client
+from datetime import datetime, timezone
 
 # Cargar variables de entorno
 load_dotenv()
@@ -191,3 +192,70 @@ async def increment_export():
             "message": "Error incrementando contador",
             "total_exports": obtener_contador()
         }
+
+@app.post("/share-schedule")
+async def share_schedule(payload: Dict[str, Any] = Body(...)):
+    """
+    Guarda un calendario en Supabase y retorna un ID único para compartir.
+    
+    payload: {
+        "schedule_data": { ... datos del calendario ... }
+    }
+    """
+    try:
+        schedule_data = payload.get("schedule_data")
+        
+        if not schedule_data:
+            return {"status": "error", "message": "No se proporcionaron datos del calendario"}
+        
+        # Insertar en Supabase
+        response = supabase.table('shared_schedules').insert({
+            'schedule_data': schedule_data
+        }).execute()
+        
+        if response.data and len(response.data) > 0:
+            share_id = response.data[0]['id']
+            return {
+                "status": "success",
+                "share_id": share_id,
+                "share_url": f"https://osmarghz.github.io/Que-Horario-Elijo-Web/#/shared/{share_id}"
+            }
+        else:
+            return {"status": "error", "message": "Error guardando calendario"}
+            
+    except Exception as e:
+        print(f"Error compartiendo calendario: {e}")
+        return {"status": "error", "message": f"Error: {str(e)}"}
+
+@app.get("/shared-schedule/{share_id}")
+async def get_shared_schedule(share_id: str):
+    """
+    Obtiene un calendario compartido por su ID.
+    Verifica que no haya expirado (6 meses).
+    """
+    try:
+        # Consultar calendario
+        response = supabase.table('shared_schedules').select('*').eq('id', share_id).execute()
+        
+        if not response.data or len(response.data) == 0:
+            return {"status": "error", "message": "Calendario no encontrado"}
+        
+        schedule = response.data[0]
+        
+        # Verificar expiración
+        expires_at = datetime.fromisoformat(schedule['expires_at'].replace('Z', '+00:00'))
+        now = datetime.now(timezone.utc)
+        
+        if now > expires_at:
+            return {"status": "error", "message": "Este link ha expirado"}
+        
+        return {
+            "status": "success",
+            "schedule_data": schedule['schedule_data'],
+            "created_at": schedule['created_at'],
+            "expires_at": schedule['expires_at']
+        }
+        
+    except Exception as e:
+        print(f"Error obteniendo calendario compartido: {e}")
+        return {"status": "error", "message": f"Error: {str(e)}"}

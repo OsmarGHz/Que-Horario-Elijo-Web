@@ -12,4 +12,3 @@ temp_*.pdf
 venv/
 env/
 .env
-stats.json
