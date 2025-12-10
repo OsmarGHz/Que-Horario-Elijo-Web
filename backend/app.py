@@ -5,6 +5,11 @@ import pandas as pd
 from fastapi import FastAPI, UploadFile, File, Body
 from fastapi.middleware.cors import CORSMiddleware
 from typing import List, Dict, Any
+from dotenv import load_dotenv
+from supabase import create_client, Client
+
+# Cargar variables de entorno
+load_dotenv()
 
 # Importamos la función que acabamos de preparar
 from extraer_pdf import procesar_pdf
@@ -15,27 +20,42 @@ app = FastAPI()
 # Variable global para guardar el DataFrame completo (con columnas privadas)
 df_materias_completo = None
 
-# Archivo para persistir el contador
-STATS_FILE = 'stats.json'
+# Inicializar cliente de Supabase
+SUPABASE_URL = os.getenv("SUPABASE_URL")
+SUPABASE_SERVICE_KEY = os.getenv("SUPABASE_SERVICE_KEY")
 
-# Función para cargar estadísticas
-def cargar_stats():
-    if os.path.exists(STATS_FILE):
-        try:
-            with open(STATS_FILE, 'r') as f:
-                return json.load(f)
-        except:
-            return {'export_counter': 0}
-    return {'export_counter': 0}
+if not SUPABASE_URL or not SUPABASE_SERVICE_KEY:
+    raise ValueError("-----Error: SUPABASE_URL y SUPABASE_SERVICE_KEY deben estar configuradas en .env-----")
 
-# Función para guardar estadísticas
-def guardar_stats(stats):
-    with open(STATS_FILE, 'w') as f:
-        json.dump(stats, f)
+supabase: Client = create_client(SUPABASE_URL, SUPABASE_SERVICE_KEY)
 
-# Cargar contador al iniciar
-stats = cargar_stats()
-export_counter = stats['export_counter']
+# Función para obtener el contador actual de Supabase
+def obtener_contador():
+    try:
+        response = supabase.table('export_stats').select('export_counter').eq('id', 1).execute()
+        if response.data and len(response.data) > 0:
+            return response.data[0]['export_counter']
+        return 0
+    except Exception as e:
+        print(f"Error obteniendo contador: {e}")
+        return 0
+
+# Función para incrementar el contador en Supabase
+def incrementar_contador():
+    try:
+        # Obtener valor actual
+        contador_actual = obtener_contador()
+        nuevo_contador = contador_actual + 1
+        
+        # Actualizar en la base de datos
+        supabase.table('export_stats').update({
+            'export_counter': nuevo_contador
+        }).eq('id', 1).execute()
+        
+        return nuevo_contador
+    except Exception as e:
+        print(f"Error incrementando contador: {e}")
+        return None
 
 # Permisos para que React hable con Python
 app.add_middleware(
@@ -146,76 +166,28 @@ async def generar_horarios_endpoint(payload: Dict[str, Any] = Body(...)):
 @app.get("/stats/exports")
 async def get_export_stats():
     """
-    Retorna el contador global de horarios exportados.
+    Retorna el contador global de horarios exportados desde Supabase.
     """
-    global export_counter
+    contador = obtener_contador()
     return {
         "status": "success",
-        "total_exports": export_counter
+        "total_exports": contador
     }
 
 @app.post("/stats/increment-export")
 async def increment_export():
     """
-    Incrementa el contador de exportaciones y lo persiste.
+    Incrementa el contador de exportaciones en Supabase.
     """
-    global export_counter
-    export_counter += 1
-    guardar_stats({'export_counter': export_counter})
-    return {
-        "status": "success",
-        "total_exports": export_counter
-    }
-# import os
-# import pandas as pd
-# from fastapi import FastAPI, UploadFile, File
-# from fastapi.middleware.cors import CORSMiddleware
-
-# # Importamos la función que acabamos de preparar
-# from extraer_pdf import procesar_pdf 
-
-# app = FastAPI()
-
-# # Permisos para que React hable con Python
-# app.add_middleware(
-#     CORSMiddleware,
-#     allow_origins=["http://localhost:5173"], 
-#     allow_credentials=True,
-#     allow_methods=["*"],
-#     allow_headers=["*"],
-# )
-
-# @app.post("/upload-pdf/")
-# async def upload_pdf(file: UploadFile = File(...)):
-#     temp_filename = f"temp_{file.filename}"
-    
-#     try:
-#         # 1. Guardar el PDF temporalmente
-#         with open(temp_filename, "wb") as buffer:
-#             shutil.copyfileobj(file.file, buffer)
-
-#         # 2. Llamar a TU función (la que usa pymupdf y pandas)
-#         # Esto nos devuelve el DataFrame directamente
-#         df_resultados = procesar_pdf(temp_filename)
-        
-#         # 3. Verificar si es un DataFrame real
-#         if df_resultados is None or df_resultados.empty:
-#              return {"status": "error", "message": "No se encontraron materias"}
-
-#         # 4. Convertir Pandas a JSON
-#         # orient="records" lo convierte en: [{"Materia": "X"}, {"Materia": "Y"}]
-#         # force_ascii=False respeta los acentos (á, é, í)
-#         datos_json = df_resultados.to_dict(orient="records")
-        
-#         return {
-#             "status": "success",
-#             "data": datos_json
-#         }
-
-#     except Exception as e:
-#         return {"status": "error", "message": str(e)}
-
-#     finally:
-#         # 5. Limpieza
-#         if os.path.exists(temp_filename):
-#             os.remove(temp_filename)
+    nuevo_contador = incrementar_contador()
+    if nuevo_contador is not None:
+        return {
+            "status": "success",
+            "total_exports": nuevo_contador
+        }
+    else:
+        return {
+            "status": "error",
+            "message": "Error incrementando contador",
+            "total_exports": obtener_contador()
+        }

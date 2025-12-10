@@ -31,3 +31,5 @@ backend/stats.json
 *.njsproj
 *.sln
 *.sw?
+
+backend/__pycache__/*
