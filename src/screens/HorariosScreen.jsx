@@ -22,6 +22,15 @@ import ExcelJS from 'exceljs';
 import { useGoogleCalendar } from '../hooks/useGoogleCalendar';
 import GoogleCalendarModal from '../components/GoogleCalendarModal';
 
+import ShareIcon from '@mui/icons-material/Share';
+import Dialog from '@mui/material/Dialog';
+import DialogTitle from '@mui/material/DialogTitle';
+import DialogContent from '@mui/material/DialogContent';
+import DialogActions from '@mui/material/DialogActions';
+import TextField from '@mui/material/TextField';
+import ContentCopyIcon from '@mui/icons-material/ContentCopy';
+import CheckIcon from '@mui/icons-material/Check';
+
 const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
 
 const DIAS_SEMANA = ['L', 'A', 'M', 'J', 'V', 'S', 'D'];
@@ -40,18 +49,22 @@ const COLORES_MATERIAS = [
   '#4caf50', '#f44336', '#00bcd4', '#ffc107', '#673ab7'
 ];
 
-function HorariosScreen({ combinaciones = [] }) {
+function HorariosScreen({ combinaciones = [], hideHeader = false, hideShareButton = false }) {
   const [indiceActual, setIndiceActual] = useState(0);
   const [ordenamiento, setOrdenamiento] = useState('original');
   const [modalCalendarOpen, setModalCalendarOpen] = useState(false);
-  
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [shareLink, setShareLink] = useState('');
+  const [shareLinkCopied, setShareLinkCopied] = useState(false);
+  const [shareLoading, setShareLoading] = useState(false);
+
   // Hook de Google Calendar
   const { isSignedIn, isLoading, signIn, enviarHorarioCompleto, obtenerCalendarios, crearCalendario } = useGoogleCalendar();
 
   // Calcular horas totales de estancia para una combinación
   const calcularHorasEstancia = (combinacion) => {
     const diasHoras = {};
-    
+
     combinacion.forEach(materia => {
       materia.bloques.forEach(bloque => {
         if (!diasHoras[bloque.dia]) {
@@ -66,7 +79,7 @@ function HorariosScreen({ combinaciones = [] }) {
         }
       });
     });
-    
+
     let totalHoras = 0;
     Object.values(diasHoras).forEach(({ inicio, fin }) => {
       const [horaIni, minIni] = inicio.split(':').map(Number);
@@ -74,14 +87,14 @@ function HorariosScreen({ combinaciones = [] }) {
       const horas = (horaFin * 60 + minFin - horaIni * 60 - minIni) / 60;
       totalHoras += horas;
     });
-    
+
     return totalHoras;
   };
 
   // Ordenar combinaciones según el criterio seleccionado
   const combinacionesOrdenadas = useMemo(() => {
     const copia = [...combinaciones];
-    
+
     switch (ordenamiento) {
       case 'materias-asc':
         return copia.sort((a, b) => a.length - b.length);
@@ -136,6 +149,72 @@ function HorariosScreen({ combinaciones = [] }) {
     }
   };
 
+  // Función para compartir horario
+  const compartirHorario = async () => {
+    setShareLoading(true);
+    try {
+      // Preparar datos del horario actual
+      const scheduleData = {
+        metadata: {
+          version: '1.0',
+          fechaCreacion: new Date().toISOString(),
+          aplicacion: '¿Qué Horario Elijo?',
+          combinacionNumero: indiceActual + 1,
+          totalCombinaciones: combinacionesOrdenadas.length
+        },
+        horario: {
+          totalMaterias: combinacionActual.length,
+          materias: combinacionActual.map((materia, idx) => ({
+            id: idx + 1,
+            nrc: materia.nrc,
+            nombre: materia.materia,
+            profesor: materia.profesor,
+            bloques: materia.bloques.map(bloque => ({
+              dia: bloque.dia,
+              nombreDia: NOMBRES_DIAS[bloque.dia],
+              inicio: bloque.inicio,
+              fin: bloque.fin,
+              salon: bloque.salon
+            }))
+          }))
+        }
+      };
+      // Enviar al backend
+      const response = await fetch(`${API_URL}/share-schedule`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ schedule_data: scheduleData })
+      });
+      const data = await response.json();
+      if (data.status === 'success') {
+        // Construir URL basándose en la ubicación actual
+        const baseUrl = window.location.origin + window.location.pathname;
+        const shareUrl = `${baseUrl}#/shared/${data.share_id}`;
+        setShareLink(shareUrl);
+        setShareModalOpen(true);
+        setShareLinkCopied(false);
+      } else {
+        alert('Error al compartir el horario: ' + data.message);
+      }
+    } catch (error) {
+      console.error('Error compartiendo horario:', error);
+      alert('Error al compartir el horario');
+    } finally {
+      setShareLoading(false);
+    }
+  };
+  // Función para copiar link al portapapeles
+  const copiarLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareLink);
+      setShareLinkCopied(true);
+      setTimeout(() => setShareLinkCopied(false), 3000);
+    } catch (error) {
+      console.error('Error copiando link:', error);
+      alert('Error al copiar el link');
+    }
+  };
+
   // Función para exportar horario en JSON
   const exportarJSON = () => {
     const horarioExportable = {
@@ -174,7 +253,7 @@ function HorariosScreen({ combinaciones = [] }) {
       const bloquesDia = combinacionActual
         .flatMap(m => m.bloques)
         .filter(b => b.dia === dia);
-      
+
       if (bloquesDia.length > 0) {
         const inicios = bloquesDia.map(b => {
           const [h, m] = b.inicio.split(':').map(Number);
@@ -184,11 +263,11 @@ function HorariosScreen({ combinaciones = [] }) {
           const [h, m] = b.fin.split(':').map(Number);
           return h * 60 + m;
         });
-        
+
         const minInicio = Math.min(...inicios);
         const maxFin = Math.max(...fines);
         const horas = (maxFin - minInicio) / 60;
-        
+
         horarioExportable.estadisticas.horasPorDia[NOMBRES_DIAS[dia]] = {
           horas: horas.toFixed(2),
           clases: bloquesDia.length
@@ -196,8 +275,8 @@ function HorariosScreen({ combinaciones = [] }) {
         horarioExportable.estadisticas.totalHorasSemanales += horas;
       }
     });
-    
-    horarioExportable.estadisticas.totalHorasSemanales = 
+
+    horarioExportable.estadisticas.totalHorasSemanales =
       horarioExportable.estadisticas.totalHorasSemanales.toFixed(2);
 
     // Crear y descargar archivo JSON
@@ -210,7 +289,7 @@ function HorariosScreen({ combinaciones = [] }) {
     link.download = `horario_${fecha}_combinacion_${indiceActual + 1}.json`;
     link.click();
     window.URL.revokeObjectURL(url);
-    
+
     // Incrementar contador
     incrementarContadorExportaciones();
   };
@@ -219,13 +298,13 @@ function HorariosScreen({ combinaciones = [] }) {
   const descargarExcel = async () => {
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet('Horario');
-    
+
     // Configurar propiedades del documento
     workbook.creator = '¿Qué Horario Elijo?';
     workbook.created = new Date();
-    
+
     let filaActual = 1;
-    
+
     // Título principal
     worksheet.mergeCells(`A${filaActual}:H${filaActual}`);
     const tituloCell = worksheet.getCell(`A${filaActual}`);
@@ -234,7 +313,7 @@ function HorariosScreen({ combinaciones = [] }) {
     tituloCell.alignment = { horizontal: 'center', vertical: 'middle' };
     worksheet.getRow(filaActual).height = 25;
     filaActual++;
-    
+
     // Información de combinación
     worksheet.mergeCells(`A${filaActual}:H${filaActual}`);
     const infoCell = worksheet.getCell(`A${filaActual}`);
@@ -242,13 +321,13 @@ function HorariosScreen({ combinaciones = [] }) {
     infoCell.font = { size: 12, italic: true };
     infoCell.alignment = { horizontal: 'center' };
     filaActual += 2;
-    
+
     // Sección de materias
     const materiasHeaderCell = worksheet.getCell(`A${filaActual}`);
     materiasHeaderCell.value = 'MATERIAS INSCRITAS';
     materiasHeaderCell.font = { size: 14, bold: true, color: { argb: 'FF1e3c72' } };
     filaActual++;
-    
+
     // Encabezados de materias
     const encabezadosMaterias = ['NRC', 'Materia', 'Profesor'];
     encabezadosMaterias.forEach((titulo, idx) => {
@@ -268,15 +347,15 @@ function HorariosScreen({ combinaciones = [] }) {
       };
     });
     filaActual++;
-    
+
     // Lista de materias
     combinacionActual.forEach((materia, idx) => {
       const color = COLORES_MATERIAS[idx % COLORES_MATERIAS.length].replace('#', 'FF');
-      
+
       worksheet.getCell(filaActual, 1).value = materia.nrc;
       worksheet.getCell(filaActual, 2).value = materia.materia;
       worksheet.getCell(filaActual, 3).value = materia.profesor;
-      
+
       for (let col = 1; col <= 3; col++) {
         const cell = worksheet.getCell(filaActual, col);
         cell.border = {
@@ -295,13 +374,13 @@ function HorariosScreen({ combinaciones = [] }) {
       filaActual++;
     });
     filaActual += 2;
-    
+
     // Sección de horario semanal
     const horarioHeaderCell = worksheet.getCell(`A${filaActual}`);
     horarioHeaderCell.value = 'HORARIO SEMANAL';
     horarioHeaderCell.font = { size: 14, bold: true, color: { argb: 'FF1e3c72' } };
     filaActual++;
-    
+
     // Encabezados de días
     const encabezadoDias = ['Hora', ...DIAS_SEMANA.map(dia => NOMBRES_DIAS[dia])];
     encabezadoDias.forEach((titulo, idx) => {
@@ -323,40 +402,40 @@ function HorariosScreen({ combinaciones = [] }) {
     });
     worksheet.getRow(filaActual).height = 20;
     filaActual++;
-    
+
     // Generar todas las horas desde la primera hasta la última clase
     let horaMinima = 24;
     let horaMaxima = 0;
-    
+
     combinacionActual.forEach(materia => {
       materia.bloques.forEach(bloque => {
         const [horaInicio] = bloque.inicio.split(':');
         const [horaFin] = bloque.fin.split(':');
         const minutoFin = parseInt(bloque.fin.split(':')[1]);
-        
+
         const inicio = parseInt(horaInicio);
         const fin = parseInt(horaFin) + (minutoFin > 0 ? 1 : 0);
-        
+
         if (inicio < horaMinima) horaMinima = inicio;
         if (fin > horaMaxima) horaMaxima = fin;
       });
     });
-    
+
     // Crear array con todas las horas consecutivas
     const horasOrdenadas = [];
     for (let h = horaMinima; h < horaMaxima; h++) {
       horasOrdenadas.push(String(h).padStart(2, '0') + ':00');
     }
-    
+
     // Construir calendario
     const calendario = construirCalendario();
-    
+
     // Mapear qué celdas están ocupadas por materias que ya se procesaron
     const celdasOcupadas = {};
     DIAS_SEMANA.forEach(dia => {
       celdasOcupadas[dia] = new Set();
     });
-    
+
     // Crear filas por hora (incluyendo huecos vacíos)
     horasOrdenadas.forEach((horaStr, horaIdx) => {
       const horaCell = worksheet.getCell(filaActual, 1);
@@ -374,33 +453,33 @@ function HorariosScreen({ combinaciones = [] }) {
         pattern: 'solid',
         fgColor: { argb: 'FFF5F5F5' }
       };
-      
+
       DIAS_SEMANA.forEach((dia, diaIdx) => {
         const cell = worksheet.getCell(filaActual, diaIdx + 2);
-        
+
         // Si esta celda ya está ocupada por una materia anterior, no hacer nada
         if (celdasOcupadas[dia].has(horaIdx)) {
           return;
         }
-        
+
         // Buscar bloques que comiencen exactamente en esta hora
         const bloquesEnHora = calendario[dia].filter(b => {
           const [horaBloque] = b.inicio.split(':');
           return String(parseInt(horaBloque)).padStart(2, '0') + ':00' === horaStr;
         });
-        
+
         if (bloquesEnHora.length > 0) {
           const bloque = bloquesEnHora[0];
-          
+
           // Calcular cuántas horas dura esta materia
           const [horaInicio, minInicio] = bloque.inicio.split(':').map(Number);
           const [horaFin, minFin] = bloque.fin.split(':').map(Number);
           const duracionHoras = Math.ceil((horaFin * 60 + minFin - horaInicio * 60 - minInicio) / 60);
-          
+
           // Contenido de la celda
           const texto = `${bloque.materia}\n${bloque.inicio}-${bloque.fin}\n${bloque.salon}`;
           cell.value = texto;
-          
+
           // Usar el color del bloque
           const color = bloque.color.replace('#', 'FF');
           cell.fill = {
@@ -409,21 +488,21 @@ function HorariosScreen({ combinaciones = [] }) {
             fgColor: { argb: color }
           };
           cell.font = { color: { argb: 'FFFFFFFF' }, size: 10, bold: true };
-          
+
           // Si dura más de 1 hora, combinar celdas verticalmente
           if (duracionHoras > 1) {
             const filaInicio = filaActual;
             const filaFin = filaActual + duracionHoras - 1;
             const columna = diaIdx + 2;
-            
+
             // Marcar las horas siguientes como ocupadas
             for (let i = 1; i < duracionHoras; i++) {
               celdasOcupadas[dia].add(horaIdx + i);
             }
-            
+
             // Combinar celdas
             worksheet.mergeCells(filaInicio, columna, filaFin, columna);
-            
+
             // Aplicar estilo a toda la celda combinada
             const mergedCell = worksheet.getCell(filaInicio, columna);
             mergedCell.fill = {
@@ -465,17 +544,17 @@ function HorariosScreen({ combinaciones = [] }) {
           };
         }
       });
-      
+
       worksheet.getRow(filaActual).height = 60;
       filaActual++;
     });
-    
+
     // Ajustar anchos de columna
     worksheet.getColumn(1).width = 10;  // Hora
     for (let i = 2; i <= 8; i++) {
       worksheet.getColumn(i).width = 25; // Días
     }
-    
+
     // Generar y descargar archivo
     const buffer = await workbook.xlsx.writeBuffer();
     const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
@@ -486,7 +565,7 @@ function HorariosScreen({ combinaciones = [] }) {
     link.download = `horario_${fecha}_combinacion_${indiceActual + 1}.xlsx`;
     link.click();
     window.URL.revokeObjectURL(url);
-    
+
     // Incrementar contador
     incrementarContadorExportaciones();
   };
@@ -494,7 +573,7 @@ function HorariosScreen({ combinaciones = [] }) {
   // Construir estructura del calendario
   const construirCalendario = () => {
     const calendario = {};
-    
+
     // Inicializar días
     DIAS_SEMANA.forEach(dia => {
       calendario[dia] = [];
@@ -503,7 +582,7 @@ function HorariosScreen({ combinaciones = [] }) {
     // Agregar bloques por materia
     combinacionActual.forEach((materia, idx) => {
       const color = COLORES_MATERIAS[idx % COLORES_MATERIAS.length];
-      
+
       materia.bloques.forEach(bloque => {
         calendario[bloque.dia].push({
           ...bloque,
@@ -529,27 +608,27 @@ function HorariosScreen({ combinaciones = [] }) {
   const generarHorasDelDia = () => {
     let horaMinima = 24;
     let horaMaxima = 0;
-    
+
     combinacionActual.forEach(materia => {
       materia.bloques.forEach(bloque => {
         const [horaInicio] = bloque.inicio.split(':');
         const [horaFin] = bloque.fin.split(':');
         const minutoFin = parseInt(bloque.fin.split(':')[1]);
-        
+
         const inicio = parseInt(horaInicio);
         const fin = parseInt(horaFin) + (minutoFin > 0 ? 1 : 0);
-        
+
         if (inicio < horaMinima) horaMinima = inicio;
         if (fin > horaMaxima) horaMaxima = fin;
       });
     });
-    
+
     // Generar todas las horas desde la mínima hasta la máxima
     const horas = [];
     for (let h = horaMinima; h < horaMaxima; h++) {
       horas.push(h);
     }
-    
+
     return horas;
   };
 
@@ -568,60 +647,64 @@ function HorariosScreen({ combinaciones = [] }) {
       }}
     >
       {/* Header */}
-      <Box sx={{ textAlign: 'center', width: '100%' }}>
-        <Typography variant="h4" sx={{ fontWeight: 'bold', color: '#1e3c72' }}>
-          Horarios Generados
-        </Typography>
-        <Typography variant="body1" color="text.secondary">
-          {combinaciones.length} combinación{combinaciones.length !== 1 ? 'es' : ''} disponible{combinaciones.length !== 1 ? 's' : ''}
-        </Typography>
-      </Box>
+      {!hideHeader && (
+        <>
+          <Box sx={{ textAlign: 'center', width: '100%' }}>
+            <Typography variant="h4" sx={{ fontWeight: 'bold', color: '#1e3c72' }}>
+              Horarios Generados
+            </Typography>
+            <Typography variant="body1" color="text.secondary">
+              {combinaciones.length} combinación{combinaciones.length !== 1 ? 'es' : ''} disponible{combinaciones.length !== 1 ? 's' : ''}
+            </Typography>
+          </Box>
 
-      {/* Selector de ordenamiento */}
-      <Box sx={{ width: '100%', maxWidth: 900 }}>
-        <FormControl fullWidth>
-          <InputLabel id="ordenamiento-label">
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <SortIcon fontSize="small" />
-              Ordenar por
-            </Box>
-          </InputLabel>
-          <Select
-            labelId="ordenamiento-label"
-            value={ordenamiento}
-            onChange={handleOrdenamientoChange}
-            label="Ordenando por:"
-            sx={{ bgcolor: 'white' }}
-          >
-            <MenuItem value="original">Orden original</MenuItem>
-            <MenuItem value="materias-asc">Cantidad de materias (menor a mayor)</MenuItem>
-            <MenuItem value="materias-desc">Cantidad de materias (mayor a menor)</MenuItem>
-            <MenuItem value="estancia-asc">Horas de estancia (menor a mayor)</MenuItem>
-            <MenuItem value="estancia-desc">Horas de estancia (mayor a menor)</MenuItem>
-          </Select>
-        </FormControl>
-      </Box>
+          {/* Selector de ordenamiento */}
+          <Box sx={{ width: '100%', maxWidth: 900 }}>
+            <FormControl fullWidth>
+              <InputLabel id="ordenamiento-label">
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <SortIcon fontSize="small" />
+                  Ordenar por
+                </Box>
+              </InputLabel>
+              <Select
+                labelId="ordenamiento-label"
+                value={ordenamiento}
+                onChange={handleOrdenamientoChange}
+                label="Ordenando por:"
+                sx={{ bgcolor: 'white' }}
+              >
+                <MenuItem value="original">Orden original</MenuItem>
+                <MenuItem value="materias-asc">Cantidad de materias (menor a mayor)</MenuItem>
+                <MenuItem value="materias-desc">Cantidad de materias (mayor a menor)</MenuItem>
+                <MenuItem value="estancia-asc">Horas de estancia (menor a mayor)</MenuItem>
+                <MenuItem value="estancia-desc">Horas de estancia (mayor a menor)</MenuItem>
+              </Select>
+            </FormControl>
+          </Box>
 
-      {/* Navegación del carrusel */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-        <IconButton 
-          onClick={handleAnterior}
-          sx={{ bgcolor: 'rgba(30,60,114,0.1)' }}
-        >
-          <ArrowBackIcon />
-        </IconButton>
-        
-        <Typography variant="h6" sx={{ minWidth: 120, textAlign: 'center' }}>
-          {indiceActual + 1} / {combinacionesOrdenadas.length}
-        </Typography>
-        
-        <IconButton 
-          onClick={handleSiguiente}
-          sx={{ bgcolor: 'rgba(30,60,114,0.1)' }}
-        >
-          <ArrowForwardIcon />
-        </IconButton>
-      </Box>
+          {/* Navegación del carrusel */}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <IconButton
+              onClick={handleAnterior}
+              sx={{ bgcolor: 'rgba(30,60,114,0.1)' }}
+            >
+              <ArrowBackIcon />
+            </IconButton>
+
+            <Typography variant="h6" sx={{ minWidth: 120, textAlign: 'center' }}>
+              {indiceActual + 1} / {combinacionesOrdenadas.length}
+            </Typography>
+
+            <IconButton
+              onClick={handleSiguiente}
+              sx={{ bgcolor: 'rgba(30,60,114,0.1)' }}
+            >
+              <ArrowForwardIcon />
+            </IconButton>
+          </Box>
+        </>
+      )}
 
       {/* Materias en esta combinación */}
       <Box sx={{ width: '100%', maxWidth: 900 }}>
@@ -644,11 +727,11 @@ function HorariosScreen({ combinaciones = [] }) {
       </Box>
 
       {/* Calendario semanal */}
-      <Paper 
+      <Paper
         elevation={3}
-        sx={{ 
-          width: '100%', 
-          maxWidth: 1200, 
+        sx={{
+          width: '100%',
+          maxWidth: 1200,
           p: 2,
           bgcolor: 'rgba(255,255,255,0.9)',
           overflowX: 'auto'
@@ -675,7 +758,7 @@ function HorariosScreen({ combinaciones = [] }) {
             >
               Hora
             </Box>
-            
+
             {/* Filas de horas */}
             {horasDelDia.map(hora => (
               <Box
@@ -699,10 +782,10 @@ function HorariosScreen({ combinaciones = [] }) {
 
           {/* Columnas de días */}
           {DIAS_SEMANA.map(dia => (
-            <Box 
-              key={dia} 
-              sx={{ 
-                flex: 1, 
+            <Box
+              key={dia}
+              sx={{
+                flex: 1,
                 minWidth: 120,
                 borderRight: dia !== 'D' ? '1px solid #ddd' : 'none'
               }}
@@ -739,10 +822,10 @@ function HorariosScreen({ combinaciones = [] }) {
                   const [horaInicio] = b.inicio.split(':');
                   const [horaFin] = b.fin.split(':');
                   const minutoFin = parseInt(b.fin.split(':')[1]);
-                  
+
                   const inicioBloqueInt = parseInt(horaInicio);
                   const finBloqueInt = parseInt(horaFin) + (minutoFin > 0 ? 1 : 0);
-                  
+
                   return hora > inicioBloqueInt && hora < finBloqueInt;
                 });
 
@@ -806,11 +889,11 @@ function HorariosScreen({ combinaciones = [] }) {
       </Paper>
 
       {/* Botones de acción */}
-      <Box 
-        sx={{ 
-          display: 'flex', 
-          gap: 2, 
-          flexWrap: 'wrap', 
+      <Box
+        sx={{
+          display: 'flex',
+          gap: 2,
+          flexWrap: 'wrap',
           justifyContent: 'center',
           width: '100%',
           maxWidth: 900
@@ -820,8 +903,8 @@ function HorariosScreen({ combinaciones = [] }) {
           variant="contained"
           startIcon={<PictureAsPdfIcon />}
           onClick={descargarExcel}
-          sx={{ 
-            borderRadius: 50, 
+          sx={{
+            borderRadius: 50,
             bgcolor: '#1e3c72',
             '&:hover': { bgcolor: '#2a5298' },
             flex: { xs: '1 1 100%', sm: '0 1 auto' }
@@ -834,9 +917,9 @@ function HorariosScreen({ combinaciones = [] }) {
           variant="outlined"
           startIcon={<SaveAltIcon />}
           onClick={exportarJSON}
-          sx={{ 
-            borderRadius: 50, 
-            borderColor: '#1e3c72', 
+          sx={{
+            borderRadius: 50,
+            borderColor: '#1e3c72',
             color: '#1e3c72',
             '&:hover': { borderColor: '#2a5298', bgcolor: 'rgba(30,60,114,0.05)' },
             flex: { xs: '1 1 100%', sm: '0 1 auto' }
@@ -850,9 +933,9 @@ function HorariosScreen({ combinaciones = [] }) {
           startIcon={<CalendarTodayIcon />}
           onClick={() => setModalCalendarOpen(true)}
           disabled={isLoading}
-          sx={{ 
-            borderRadius: 50, 
-            borderColor: '#4285f4', 
+          sx={{
+            borderRadius: 50,
+            borderColor: '#4285f4',
             color: '#4285f4',
             '&:hover': { borderColor: '#1a73e8', bgcolor: 'rgba(66,133,244,0.05)' },
             flex: { xs: '1 1 100%', sm: '0 1 auto' }
@@ -860,6 +943,28 @@ function HorariosScreen({ combinaciones = [] }) {
         >
           Enviar a Google Calendar
         </Button>
+
+        {!hideShareButton && (
+          <Button
+            variant="outlined"
+            startIcon={<ShareIcon />}
+            onClick={compartirHorario}
+            disabled={shareLoading}
+            sx={{
+              borderRadius: 50,
+              borderColor: '#4caf50',
+              color: '#4caf50',
+              textTransform: 'none',
+              '&:hover': {
+                borderColor: '#45a049',
+                bgcolor: 'rgba(76,175,80,0.05)'
+              },
+              flex: { xs: '1 1 100%', sm: '0 1 auto' }
+            }}
+          >
+            {shareLoading ? 'COMPARTIENDO...' : 'COMPARTIR'}
+          </Button>
+        )}
       </Box>
 
       {/* Modal de Google Calendar */}
@@ -877,6 +982,45 @@ function HorariosScreen({ combinaciones = [] }) {
         onObtenerCalendarios={obtenerCalendarios}
         onCrearCalendario={crearCalendario}
       />
+
+      {/* Modal para compartir link */}
+      <Dialog
+        open={shareModalOpen}
+        onClose={() => setShareModalOpen(false)}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <ShareIcon color="primary" />
+            <Typography variant="h6">Compartir Horario</Typography>
+          </Box>
+        </DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" sx={{ mb: 2 }}>
+            Comparte este link con quien quieras. El link expirará en 6 meses.
+          </Typography>
+          <TextField
+            fullWidth
+            value={shareLink}
+            variant="outlined"
+            InputProps={{
+              readOnly: true,
+              endAdornment: (
+                <IconButton onClick={copiarLink} edge="end">
+                  {shareLinkCopied ? <CheckIcon color="success" /> : <ContentCopyIcon />}
+                </IconButton>
+              )
+            }}
+            helperText={shareLinkCopied ? '¡Link copiado!' : 'Haz clic en el ícono para copiar'}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setShareModalOpen(false)}>
+            Cerrar
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

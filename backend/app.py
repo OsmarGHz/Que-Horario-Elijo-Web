@@ -217,8 +217,7 @@ async def share_schedule(payload: Dict[str, Any] = Body(...)):
             share_id = response.data[0]['id']
             return {
                 "status": "success",
-                "share_id": share_id,
-                "share_url": f"https://osmarghz.github.io/Que-Horario-Elijo-Web/#/shared/{share_id}"
+                "share_id": share_id
             }
         else:
             return {"status": "error", "message": "Error guardando calendario"}

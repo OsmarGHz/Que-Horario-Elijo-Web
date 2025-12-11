@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Container from '@mui/material/Container';
 import Box from '@mui/material/Box';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -17,6 +17,7 @@ import HorariosScreen from './screens/HorariosScreen.jsx';
 import ErrorScreen from './screens/ErrorScreen.jsx';
 import PrivacyPolicyScreen from './screens/PrivacyPolicyScreen.jsx';
 import TermsOfServiceScreen from './screens/TermsOfServiceScreen.jsx';
+import SharedScheduleScreen from './screens/SharedScheduleScreen.jsx';
 
 // Importamos COMPONENTES (¡Ahora sí los usamos!)
 import Logo from './components/Logo.jsx';
@@ -24,13 +25,24 @@ import GlassCard from './components/GlassCard.jsx';
 
 function App() {
   const [screen, setScreen] = useState('inicio');
-  
+  const [sharedScheduleId, setSharedScheduleId] = useState(null);
+
+  // Detectar si la URL contiene un calendario compartido
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (hash.startsWith('#/shared/')) {
+      const id = hash.replace('#/shared/', '');
+      setSharedScheduleId(id);
+      setScreen('shared');
+    }
+  }, []);
+
   // 1. NUEVO ESTADO: Para guardar los datos que lleguen de Python
   const [materias, setMaterias] = useState([]);
   const [nrcsSeleccionados, setNrcsSeleccionados] = useState([]);
   const [combinaciones, setCombinaciones] = useState([]);
   const [horariosJSON, setHorariosJSON] = useState([]); // Para horarios importados desde JSON
-  const [error, setError] = useState({ titulo: '', mensaje: '', pantallaAnterior: '' }); 
+  const [error, setError] = useState({ titulo: '', mensaje: '', pantallaAnterior: '' });
 
   const goHome = () => {
     setScreen('inicio');
@@ -90,7 +102,7 @@ function App() {
       if (result.status === 'success') {
         console.log('Combinaciones generadas:', result.data);
         setCombinaciones(result.data);
-        
+
         setTimeout(() => {
           setScreen('horarios');
         }, 500);
@@ -146,11 +158,11 @@ function App() {
       if (result.status === 'success') {
         console.log("Datos recibidos:", result.data);
         setMaterias(result.data); // Guardamos los datos en el estado
-        
+
         // Pequeño delay estético para que se vea la animación de carga
         setTimeout(() => {
           setScreen('resultados');
-        }, 500); 
+        }, 500);
       } else {
         // Mostrar pantalla de error en lugar de alert
         setError({
@@ -182,25 +194,25 @@ function App() {
       <Logo onClick={() => setScreen('inicio')} />
 
       <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', py: 4 }}>
-        <Container maxWidth="lg" sx={{ display: 'flex', justifyContent: 'center', px: { xs: 2, sm: 3 } }}> 
-          
-           <GlassCard sx={{ 
-             width: '100%',
-             maxWidth: (screen === 'resultados' || screen === 'configuracion' || screen === 'horarios' || screen === 'horariosJSON') ? { xs: '95vw', sm: '90vw', md: '1000px' } : { xs: '90vw', sm: '500px' }
-           }}>
-            
+        <Container maxWidth="lg" sx={{ display: 'flex', justifyContent: 'center', px: { xs: 2, sm: 3 } }}>
+
+          <GlassCard sx={{
+            width: '100%',
+            maxWidth: (screen === 'resultados' || screen === 'configuracion' || screen === 'horarios' || screen === 'horariosJSON' || screen === 'shared') ? { xs: '95vw', sm: '90vw', md: '1000px' } : { xs: '90vw', sm: '500px' }
+          }}>
+
             <AnimatePresence mode="popLayout">
               <motion.div
                 key={screen}
-                layout 
+                layout
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1, transition: { duration: 0.3, delay: 0.15 } }}
                 exit={{ opacity: 0, transition: { duration: 0.15 } }}
                 style={{ width: '100%' }}
               >
-                
+
                 {screen === 'inicio' && (
-                  <InicioScreen 
+                  <InicioScreen
                     onComenzarClick={() => setScreen('importar')}
                     onImportarJSONClick={() => setScreen('importarJSON')}
                     onPrivacyClick={() => setScreen('privacy')}
@@ -210,32 +222,35 @@ function App() {
                 {screen === 'importar' && <ImportarPDFScreen onEnviarClick={procesarPDF} />}
                 {screen === 'importarJSON' && <ImportarJSONScreen onCargarHorarios={handleCargarHorariosJSON} />}
                 {screen === 'generando' && <LoadingScreen />}
-                
+
                 {/* 5. PASAMOS LOS DATOS REALES A LA TABLA */}
                 {screen === 'resultados' && <ResultadosScreen datos={materias} onSiguienteClick={handleSiguiente} />}
-                
+
                 {/* 6. PANTALLA DE CONFIGURACIÓN */}
                 {screen === 'configuracion' && <ConfiguracionScreen onGenerarClick={generarHorarios} />}
-                
+
                 {/* 7. PANTALLA DE HORARIOS GENERADOS */}
                 {screen === 'horarios' && <HorariosScreen combinaciones={combinaciones} />}
-                
+
                 {/* 8. PANTALLA DE HORARIOS IMPORTADOS DESDE JSON */}
                 {screen === 'horariosJSON' && <HorariosScreen combinaciones={horariosJSON} />}
-                
+
                 {/* 9. PANTALLA DE ERROR */}
                 {screen === 'error' && (
-                  <ErrorScreen 
+                  <ErrorScreen
                     titulo={error.titulo}
                     mensaje={error.mensaje}
                     onVolverInicio={goHome}
                     onVolverAtras={error.pantallaAnterior ? volverAtras : null}
                   />
                 )}
-                
+
                 {/* 10. PÁGINAS LEGALES */}
                 {screen === 'privacy' && <PrivacyPolicyScreen />}
                 {screen === 'terms' && <TermsOfServiceScreen />}
+
+                {/* 11. CALENDARIO COMPARTIDO */}
+                {screen === 'shared' && <SharedScheduleScreen shareId={sharedScheduleId} onGoHome={goHome} />}
 
               </motion.div>
             </AnimatePresence>
