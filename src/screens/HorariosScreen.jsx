@@ -193,6 +193,9 @@ function HorariosScreen({ combinaciones = [], hideHeader = false, hideShareButto
         setShareLink(shareUrl);
         setShareModalOpen(true);
         setShareLinkCopied(false);
+
+        // Incrementar contador (compartir cuenta como exportación)
+        incrementarContadorExportaciones();
       } else {
         alert('Error al compartir el horario: ' + data.message);
       }
