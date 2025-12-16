@@ -1,6 +1,7 @@
 import { Box, Typography } from '@mui/material';
+import NavigationButtons from '../components/NavigationButtons';
 
-function PrivacyPolicyScreen() {
+function PrivacyPolicyScreen({ onVolverInicio }) {
   return (
     <Box sx={{
       p: { xs: 3, sm: 5 },
@@ -80,9 +81,10 @@ function PrivacyPolicyScreen() {
       </Typography>
       <Typography paragraph>
         Si tienes preguntas sobre esta política, contáctanos en:<br />
-        <strong>Email:</strong> [contacto-que-horario-elijo@googlegroups.com]<br />
+        <strong>Email:</strong> contacto-que-horario-elijo@googlegroups.com<br />
         <strong>GitHub:</strong> github.com/OsmarGHz
       </Typography>
+      <NavigationButtons onVolverInicio={onVolverInicio} />
     </Box>
   );
 }

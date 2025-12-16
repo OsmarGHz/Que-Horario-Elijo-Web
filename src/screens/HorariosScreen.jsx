@@ -7,8 +7,6 @@ import IconButton from '@mui/material/IconButton';
 import Paper from '@mui/material/Paper';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
-import DownloadIcon from '@mui/icons-material/Download';
-import Grid from '@mui/material/Grid';
 import Chip from '@mui/material/Chip';
 import FormControl from '@mui/material/FormControl';
 import InputLabel from '@mui/material/InputLabel';
@@ -21,6 +19,7 @@ import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import ExcelJS from 'exceljs';
 import { useGoogleCalendar } from '../hooks/useGoogleCalendar';
 import GoogleCalendarModal from '../components/GoogleCalendarModal';
+import NavigationButtons from '../components/NavigationButtons';
 
 import ShareIcon from '@mui/icons-material/Share';
 import Dialog from '@mui/material/Dialog';
@@ -49,7 +48,7 @@ const COLORES_MATERIAS = [
   '#4caf50', '#f44336', '#00bcd4', '#ffc107', '#673ab7'
 ];
 
-function HorariosScreen({ combinaciones = [], hideHeader = false, hideShareButton = false }) {
+function HorariosScreen({ combinaciones = [], hideHeader = false, hideShareButton = false, onVolverAtras, onVolverInicio }) {
   const [indiceActual, setIndiceActual] = useState(0);
   const [ordenamiento, setOrdenamiento] = useState('original');
   const [modalCalendarOpen, setModalCalendarOpen] = useState(false);
@@ -718,11 +717,18 @@ function HorariosScreen({ combinaciones = [], hideHeader = false, hideShareButto
           {combinacionActual.map((materia, idx) => (
             <Chip
               key={materia.nrc}
-              label={`${materia.materia} - ${materia.profesor}`}
+              label={`${materia.nrc} - ${materia.materia} - ${materia.profesor}`}
               sx={{
                 bgcolor: COLORES_MATERIAS[idx % COLORES_MATERIAS.length],
                 color: 'white',
-                fontWeight: 'bold'
+                fontWeight: 'bold',
+                height: 'auto',
+                '& .MuiChip-label': {
+                  whiteSpace: 'normal',
+                  display: 'block',
+                  py: 1
+                },
+                maxWidth: { xs: '100%', sm: 'none' }
               }}
             />
           ))}
@@ -969,6 +975,7 @@ function HorariosScreen({ combinaciones = [], hideHeader = false, hideShareButto
           </Button>
         )}
       </Box>
+      <NavigationButtons onVolverAtras={onVolverAtras} onVolverInicio={onVolverInicio} />
 
       {/* Modal de Google Calendar */}
       <GoogleCalendarModal

@@ -18,8 +18,8 @@ import ErrorScreen from './screens/ErrorScreen.jsx';
 import PrivacyPolicyScreen from './screens/PrivacyPolicyScreen.jsx';
 import TermsOfServiceScreen from './screens/TermsOfServiceScreen.jsx';
 import SharedScheduleScreen from './screens/SharedScheduleScreen.jsx';
+import ChangelogScreen from './screens/ChangelogScreen.jsx';
 
-// Importamos COMPONENTES (¡Ahora sí los usamos!)
 import Logo from './components/Logo.jsx';
 import GlassCard from './components/GlassCard.jsx';
 
@@ -37,7 +37,7 @@ function App() {
     }
   }, []);
 
-  // 1. NUEVO ESTADO: Para guardar los datos que lleguen de Python
+  // Estados para guardar los datos que lleguen de Python
   const [materias, setMaterias] = useState([]);
   const [nrcsSeleccionados, setNrcsSeleccionados] = useState([]);
   const [combinaciones, setCombinaciones] = useState([]);
@@ -82,7 +82,7 @@ function App() {
     setScreen('horariosJSON');
   };
 
-  // 2. Función para generar horarios con la configuración
+  // Función para generar horarios con la configuración
   const generarHorarios = async (config) => {
     setScreen('generando'); // Mostrar pantalla de carga
 
@@ -100,7 +100,7 @@ function App() {
       const result = await response.json();
 
       if (result.status === 'success') {
-        console.log('Combinaciones generadas:', result.data);
+        //console.log('Combinaciones generadas:', result.data);
         setCombinaciones(result.data);
 
         setTimeout(() => {
@@ -130,13 +130,13 @@ function App() {
     }
   };
 
-  // 3. Función para manejar la selección de materias
+  // Función para manejar la selección de materias
   const handleSiguiente = (nrcs) => {
     setNrcsSeleccionados(nrcs);
     setScreen('configuracion');
   };
 
-  // 4. LÓGICA REAL DE CONEXIÓN
+  // Logica de la conexión con el servidor de Python
   const procesarPDF = async (file) => {
     if (!file) return;
 
@@ -147,7 +147,7 @@ function App() {
     formData.append('file', file);
 
     try {
-      // Enviamos el archivo a tu servidor Python
+      // Enviamos el archivo al servidor de Python
       const response = await fetch(`${API_URL}/upload-pdf/`, {
         method: 'POST',
         body: formData,
@@ -156,7 +156,7 @@ function App() {
       const result = await response.json();
 
       if (result.status === 'success') {
-        console.log("Datos recibidos:", result.data);
+        //console.log("Datos recibidos:", result.data);
         setMaterias(result.data); // Guardamos los datos en el estado
 
         // Pequeño delay estético para que se vea la animación de carga
@@ -198,7 +198,7 @@ function App() {
 
           <GlassCard sx={{
             width: '100%',
-            maxWidth: (screen === 'resultados' || screen === 'configuracion' || screen === 'horarios' || screen === 'horariosJSON' || screen === 'shared') ? { xs: '95vw', sm: '90vw', md: '1000px' } : { xs: '90vw', sm: '500px' }
+            maxWidth: (screen === 'resultados' || screen === 'horarios' || screen === 'horariosJSON' || screen === 'shared') ? { xs: '95vw', sm: '90vw', md: '90vw' } : { xs: '90vw', sm: '500px', md: '550px' }
           }}>
 
             <AnimatePresence mode="popLayout">
@@ -217,6 +217,7 @@ function App() {
                     onImportarJSONClick={() => setScreen('importarJSON')}
                     onPrivacyClick={() => setScreen('privacy')}
                     onTermsClick={() => setScreen('terms')}
+                    onChangelogClick={() => setScreen('changelog')}
                   />
                 )}
                 {screen === 'importar' && <ImportarPDFScreen onEnviarClick={procesarPDF} />}
@@ -224,16 +225,41 @@ function App() {
                 {screen === 'generando' && <LoadingScreen />}
 
                 {/* 5. PASAMOS LOS DATOS REALES A LA TABLA */}
-                {screen === 'resultados' && <ResultadosScreen datos={materias} onSiguienteClick={handleSiguiente} />}
+                {screen === 'resultados' && <ResultadosScreen datos={materias} onSiguienteClick={handleSiguiente} onVolverAtras={() => setScreen('importar')} onVolverInicio={goHome} />}
 
                 {/* 6. PANTALLA DE CONFIGURACIÓN */}
-                {screen === 'configuracion' && <ConfiguracionScreen onGenerarClick={generarHorarios} />}
+                {screen === 'configuracion' && (
+                  <ConfiguracionScreen
+                    onGenerarClick={generarHorarios}
+                    totalMateriasSeleccionadas={
+                      // Contar materias únicas (no NRCs)
+                      new Set(
+                        materias
+                          .filter(m => nrcsSeleccionados.includes(m.nrc))
+                          .map(m => m.materia)
+                      ).size
+                    }
+                    onVolverAtras={() => setScreen('resultados')}
+                    onVolverInicio={goHome}
+                  />
+                )}
 
                 {/* 7. PANTALLA DE HORARIOS GENERADOS */}
-                {screen === 'horarios' && <HorariosScreen combinaciones={combinaciones} />}
+                {screen === 'horarios' && (
+                  <HorariosScreen
+                    combinaciones={combinaciones}
+                    onVolverAtras={() => setScreen('resultados')}
+                    onVolverInicio={goHome}
+                  />
+                )}
 
                 {/* 8. PANTALLA DE HORARIOS IMPORTADOS DESDE JSON */}
-                {screen === 'horariosJSON' && <HorariosScreen combinaciones={horariosJSON} />}
+                {screen === 'horariosJSON' && (
+                  <HorariosScreen
+                    combinaciones={horariosJSON}
+                    onVolverInicio={goHome}
+                  />
+                )}
 
                 {/* 9. PANTALLA DE ERROR */}
                 {screen === 'error' && (
@@ -246,8 +272,9 @@ function App() {
                 )}
 
                 {/* 10. PÁGINAS LEGALES */}
-                {screen === 'privacy' && <PrivacyPolicyScreen />}
-                {screen === 'terms' && <TermsOfServiceScreen />}
+                {screen === 'privacy' && <PrivacyPolicyScreen onVolverInicio={goHome} />}
+                {screen === 'terms' && <TermsOfServiceScreen onVolverInicio={goHome} />}
+                {screen === 'changelog' && <ChangelogScreen onVolverInicio={goHome} />}
 
                 {/* 11. CALENDARIO COMPARTIDO */}
                 {screen === 'shared' && <SharedScheduleScreen shareId={sharedScheduleId} onGoHome={goHome} />}

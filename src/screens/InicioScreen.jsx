@@ -9,10 +9,12 @@ import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import Skeleton from '@mui/material/Skeleton';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
+const CURRENT_VERSION = '1.1.1';
 
-function InicioScreen({ onComenzarClick, onImportarJSONClick, onPrivacyClick, onTermsClick }) {
+function InicioScreen({ onComenzarClick, onImportarJSONClick, onPrivacyClick, onTermsClick, onChangelogClick }) {
   const [totalExports, setTotalExports] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [hasNewVersion, setHasNewVersion] = useState(false);
 
   useEffect(() => {
     // Obtener el contador al cargar la pantalla
@@ -25,13 +27,26 @@ function InicioScreen({ onComenzarClick, onImportarJSONClick, onPrivacyClick, on
       })
       .catch(err => console.error('Error obteniendo stats:', err))
       .finally(() => setLoading(false));
+
+    // Verificar si hay nueva versión
+    const lastSeenVersion = localStorage.getItem('lastSeenVersion');
+    if (lastSeenVersion !== CURRENT_VERSION) {
+      setHasNewVersion(true);
+    }
   }, []);
+
+  // Handler para abrir changelog y marcar como visto
+  const handleChangelogClick = () => {
+    localStorage.setItem('lastSeenVersion', CURRENT_VERSION);
+    setHasNewVersion(false);
+    onChangelogClick();
+  };
 
   return (
     <Box
       sx={{
         // AÑADIMOS EL PADDING AQUÍ
-        p: { xs: 3, sm: 5 }, 
+        p: { xs: 3, sm: 5 },
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -43,18 +58,67 @@ function InicioScreen({ onComenzarClick, onImportarJSONClick, onPrivacyClick, on
         ¿Que Horario Elijo?
       </Typography>
 
+      {/* Badge de versión clickable - Estilo Píldora */}
+      <Box
+        component="button"
+        onClick={handleChangelogClick}
+        sx={{
+          appearance: 'none',
+          border: '1px solid rgba(30,60,114,0.12)',
+          bgcolor: 'rgba(30,60,114,0.06)',
+          px: 2,
+          py: 0.5,
+          borderRadius: 50,
+          color: '#1e3c72',
+          fontSize: '0.85rem',
+          fontWeight: '',
+          cursor: 'pointer',
+          transition: 'all 0.2s ease',
+          position: 'relative',
+          '&:hover': {
+            bgcolor: 'rgba(30,60,114,0.1)',
+            borderColor: 'rgba(30,60,114,0.2)',
+            transform: 'translateY(-1px)',
+            boxShadow: '0 2px 8px rgba(30,60,114,0.1)'
+          }
+        }}
+      >
+        {hasNewVersion && (
+          <Box
+            sx={{
+              position: 'absolute',
+              top: -4,
+              right: -4,
+              width: 12,
+              height: 12,
+              bgcolor: '#f44336',
+              borderRadius: '50%',
+              border: '2px solid white',
+              animation: 'pulse 2s infinite',
+              '@keyframes pulse': {
+                '0%, 100%': { transform: 'scale(1)' },
+                '50%': { transform: 'scale(1.2)' }
+              }
+            }}
+          />
+        )}
+        <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.8rem', fontWeight: 500 }}>
+          {hasNewVersion ? 'Novedades en la versión ' : 'Versión '}{CURRENT_VERSION}
+        </Typography>
+      </Box>
+
       {/* <Typography variant="h6" component="h2" sx={{ opacity: 0.8, color: '#1e293b' }}>
         Tu asistente de horarios universitario
       </Typography> */}
 
-      <Typography variant="body1" component="h3" sx={{ opacity: 0.7, color: '#1e293b', fontSize: '0.95rem' }}>
+      <Typography variant="body1" component="h3" sx={{ opacity: 0.7, color: '#1e293b', fontSize: '0.95rem', maxWidth: '400px' }}>
         Crea combinaciones de materias, descarga horarios y expórtalos a Excel o Google Calendar en pocos pasos.
       </Typography>
 
       {/* Contador de exportaciones - Siempre visible */}
-      <Box 
-        sx={{ 
-          display: 'flex', 
+      <Box
+        sx={{
+          display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
@@ -77,10 +141,10 @@ function InicioScreen({ onComenzarClick, onImportarJSONClick, onPrivacyClick, on
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <TrendingUpIcon sx={{ color: '#1e3c72', fontSize: '1.3rem' }} />
           {loading ? (
-            <Skeleton 
-              variant="text" 
-              width={60} 
-              height={40} 
+            <Skeleton
+              variant="text"
+              width={60}
+              height={40}
               sx={{ bgcolor: 'rgba(30,60,114,0.1)' }}
             />
           ) : (
@@ -100,12 +164,12 @@ function InicioScreen({ onComenzarClick, onImportarJSONClick, onPrivacyClick, on
           size="large"
           onClick={onComenzarClick}
           endIcon={<ArrowForwardIcon />}
-          sx={{ 
+          sx={{
             px: 4,
             borderRadius: 50,
             background: '#1e3c72',
             '&:hover': { background: '#2a5298' }
-          }} 
+          }}
         >
           Comenzar
         </Button>
@@ -115,16 +179,16 @@ function InicioScreen({ onComenzarClick, onImportarJSONClick, onPrivacyClick, on
           size="large"
           onClick={onImportarJSONClick}
           startIcon={<FileUploadIcon />}
-          sx={{ 
+          sx={{
             px: 4,
             borderRadius: 50,
             borderColor: '#1e3c72',
             color: '#1e3c72',
-            '&:hover': { 
+            '&:hover': {
               borderColor: '#2a5298',
               bgcolor: 'rgba(30,60,114,0.05)'
             }
-          }} 
+          }}
         >
           Importar Horarios (JSON)
         </Button>
@@ -132,22 +196,24 @@ function InicioScreen({ onComenzarClick, onImportarJSONClick, onPrivacyClick, on
 
       {/* Footer con links legales */}
       <Box sx={{ mt: 2, display: 'flex', gap: 2, fontSize: '0.875rem', color: 'text.secondary' }}>
-        <Link 
-          component="button" 
+        <Link
+          component="button"
           onClick={onPrivacyClick}
           sx={{ textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
         >
           Política de Privacidad
         </Link>
         <Typography>•</Typography>
-        <Link 
-          component="button" 
+        <Link
+          component="button"
           onClick={onTermsClick}
           sx={{ textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
         >
           Términos de Servicio
         </Link>
       </Box>
+
+
     </Box>
   );
 }

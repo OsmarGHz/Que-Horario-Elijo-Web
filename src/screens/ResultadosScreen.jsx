@@ -15,20 +15,21 @@ import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import TextField from '@mui/material/TextField';
 import InputAdornment from '@mui/material/InputAdornment';
 import SearchIcon from '@mui/icons-material/Search';
+import NavigationButtons from '../components/NavigationButtons';
 
-function ResultadosScreen({ datos = [], onSiguienteClick }) {
+function ResultadosScreen({ datos = [], onSiguienteClick, onVolverAtras, onVolverInicio }) {
   const [orderBy, setOrderBy] = useState('materia'); // Campo por el que ordenar
   const [order, setOrder] = useState('asc'); // 'asc' o 'desc'
   const [seleccionados, setSeleccionados] = useState(new Set()); // NRCs seleccionados
   const [busqueda, setBusqueda] = useState(''); // Estado para el buscador
-  
+
   // Función para cambiar el ordenamiento
   const handleSort = (campo) => {
     const isAsc = orderBy === campo && order === 'asc';
     setOrder(isAsc ? 'desc' : 'asc');
     setOrderBy(campo);
   };
-  
+
   // Manejar selección de todas las materias
   const handleSelectAll = (event) => {
     if (event.target.checked) {
@@ -38,7 +39,7 @@ function ResultadosScreen({ datos = [], onSiguienteClick }) {
       setSeleccionados(new Set());
     }
   };
-  
+
   // Manejar selección individual
   const handleSelectRow = (nrc) => {
     const nuevosSeleccionados = new Set(seleccionados);
@@ -49,51 +50,51 @@ function ResultadosScreen({ datos = [], onSiguienteClick }) {
     }
     setSeleccionados(nuevosSeleccionados);
   };
-  
+
   const todasSeleccionadas = datos.length > 0 && seleccionados.size === datos.length;
   const algunaSeleccionada = seleccionados.size > 0 && seleccionados.size < datos.length;
-  
+
   // Filtrar datos según la búsqueda
   const datosFiltrados = useMemo(() => {
     if (!datos || datos.length === 0) return [];
     if (!busqueda.trim()) return datos;
-    
+
     const busquedaLower = busqueda.toLowerCase().trim();
     return datos.filter(row => {
       const nrc = String(row.nrc || '').toLowerCase();
       const materia = String(row.materia || '').toLowerCase();
       const profesor = String(row.profesor || '').toLowerCase();
-      
-      return nrc.includes(busquedaLower) || 
-             materia.includes(busquedaLower) || 
-             profesor.includes(busquedaLower);
+
+      return nrc.includes(busquedaLower) ||
+        materia.includes(busquedaLower) ||
+        profesor.includes(busquedaLower);
     });
   }, [datos, busqueda]);
-  
+
   // Ordenar los datos de forma eficiente con useMemo
   const datosOrdenados = useMemo(() => {
     if (!datosFiltrados || datosFiltrados.length === 0) return [];
-    
+
     return [...datosFiltrados].sort((a, b) => {
       let valorA = a[orderBy] || '';
       let valorB = b[orderBy] || '';
-      
+
       // Convertir a string y a minúsculas para comparación
       valorA = String(valorA).toLowerCase();
       valorB = String(valorB).toLowerCase();
-      
+
       if (valorA < valorB) return order === 'asc' ? -1 : 1;
       if (valorA > valorB) return order === 'asc' ? 1 : -1;
       return 0;
     });
   }, [datosFiltrados, orderBy, order]);
-  
+
   if (datos.length === 0) {
     return (
       <Box sx={{ p: 4, textAlign: 'center' }}>
         <Typography variant="h6" color="error">
-          No se encontraron materias. 
-          <br/>
+          No se encontraron materias.
+          <br />
           <Typography variant="body2">
             (Verifica que el PDF sea el correcto o que contenga horarios legibles)
           </Typography>
@@ -139,8 +140,8 @@ function ResultadosScreen({ datos = [], onSiguienteClick }) {
         sx={{
           maxWidth: 600,
           bgcolor: 'rgba(255,255,255,0.7)',
-          borderRadius: 2,
           '& .MuiOutlinedInput-root': {
+            borderRadius: '50px',
             '&:hover fieldset': {
               borderColor: '#1e3c72',
             },
@@ -158,9 +159,9 @@ function ResultadosScreen({ datos = [], onSiguienteClick }) {
         </Typography>
       )}
 
-      <TableContainer sx={{ 
-        maxHeight: { xs: 500, md: 600 }, 
-        bgcolor: 'rgba(255,255,255,0.5)', 
+      <TableContainer sx={{
+        maxHeight: { xs: 500, md: 600 },
+        bgcolor: 'rgba(255,255,255,0.5)',
         borderRadius: 2,
         overflowX: 'auto'
       }}>
@@ -168,13 +169,13 @@ function ResultadosScreen({ datos = [], onSiguienteClick }) {
           <TableHead>
             <TableRow>
               <TableCell padding="checkbox">
-                <Checkbox 
+                <Checkbox
                   checked={todasSeleccionadas}
                   indeterminate={algunaSeleccionada}
                   onChange={handleSelectAll}
                 />
               </TableCell>
-              
+
               <TableCell sx={{ fontWeight: 'bold' }}>
                 <TableSortLabel
                   active={orderBy === 'nrc'}
@@ -184,7 +185,7 @@ function ResultadosScreen({ datos = [], onSiguienteClick }) {
                   NRC
                 </TableSortLabel>
               </TableCell>
-              
+
               <TableCell sx={{ fontWeight: 'bold' }}>
                 <TableSortLabel
                   active={orderBy === 'materia'}
@@ -194,9 +195,9 @@ function ResultadosScreen({ datos = [], onSiguienteClick }) {
                   Materia
                 </TableSortLabel>
               </TableCell>
-              
+
               <TableCell sx={{ fontWeight: 'bold' }}>Horario</TableCell>
-              
+
               <TableCell sx={{ fontWeight: 'bold' }}>
                 <TableSortLabel
                   active={orderBy === 'profesor'}
@@ -212,17 +213,17 @@ function ResultadosScreen({ datos = [], onSiguienteClick }) {
             {datosOrdenados.map((row, index) => (
               <TableRow key={row.nrc || index} hover>
                 <TableCell padding="checkbox">
-                  <Checkbox 
+                  <Checkbox
                     checked={seleccionados.has(row.nrc)}
                     onChange={() => handleSelectRow(row.nrc)}
                   />
                 </TableCell>
                 <TableCell>{row.nrc}</TableCell>
                 <TableCell>{row.materia}</TableCell>
-                
+
                 {/* Horario con saltos de línea */}
                 <TableCell sx={{ whiteSpace: 'pre-line' }}>{row.horario}</TableCell>
-                
+
                 {/* Mostramos al Profesor */}
                 <TableCell>{row.profesor}</TableCell>
               </TableRow>
@@ -240,6 +241,10 @@ function ResultadosScreen({ datos = [], onSiguienteClick }) {
       >
         Siguiente ({seleccionados.size} seleccionadas)
       </Button>
+      <NavigationButtons
+        onVolverAtras={onVolverAtras}
+        onVolverInicio={onVolverInicio}
+      />
     </Box>
   );
 }

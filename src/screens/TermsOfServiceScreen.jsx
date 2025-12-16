@@ -1,6 +1,7 @@
 import { Box, Typography } from '@mui/material';
+import NavigationButtons from '../components/NavigationButtons';
 
-function TermsOfServiceScreen() {
+function TermsOfServiceScreen({ onVolverInicio }) {
   return (
     <Box sx={{
       p: { xs: 3, sm: 5 },
@@ -106,9 +107,10 @@ function TermsOfServiceScreen() {
       </Typography>
       <Typography paragraph>
         Para preguntas sobre estos términos:<br />
-        <strong>Email:</strong> [contacto-que-horario-elijo@googlegroups.com]<br />
+        <strong>Email:</strong> contacto-que-horario-elijo@googlegroups.com<br />
         <strong>GitHub:</strong> github.com/OsmarGHz
       </Typography>
+      <NavigationButtons onVolverInicio={onVolverInicio} />
     </Box>
   );
 }

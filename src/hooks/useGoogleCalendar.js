@@ -5,8 +5,8 @@ const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 const API_KEY = import.meta.env.VITE_GOOGLE_API_KEY;
 const SCOPES = 'https://www.googleapis.com/auth/calendar https://www.googleapis.com/auth/calendar.events';
 
-console.log('🔑 CLIENT_ID:', CLIENT_ID ? 'Cargado ✓' : '❌ NO CARGADO');
-console.log('🔑 API_KEY:', API_KEY ? 'Cargado ✓' : '❌ NO CARGADO');
+console.log('CLIENT_ID:', CLIENT_ID ? 'Cargado ✓' : 'NO CARGADO');
+console.log('API_KEY:', API_KEY ? 'Cargado ✓' : 'NO CARGADO');
 
 // Variables globales para el token client
 let tokenClient = null;
@@ -27,7 +27,7 @@ export const useGoogleCalendar = () => {
         discoveryDocs: ['https://www.googleapis.com/discovery/v1/apis/calendar/v3/rest'],
       });
       gapiInited = true;
-      console.log('✅ GAPI inicializado');
+      console.log('GAPI inicializado');
       maybeEnableButtons();
     });
   }, []);
@@ -39,27 +39,27 @@ export const useGoogleCalendar = () => {
       scope: SCOPES,
       callback: (response) => {
         if (response.error) {
-          console.error('❌ Error en la autenticación:', response);
+          console.error('Error en la autenticación:', response);
           setError(`Error: ${response.error}`);
           setIsSignedIn(false);
           return;
         }
-        console.log('✅ Token recibido correctamente');
-        console.log('🎉 ¡Autenticación completada exitosamente!');
+        //console.log('Token recibido correctamente');
+        //console.log('¡Autenticación completada exitosamente!');
         setAccessToken(response.access_token);
         setIsSignedIn(true);
         setError(null);
       },
     });
     gisInited = true;
-    console.log('✅ GIS inicializado');
+    //console.log('GIS inicializado');
     maybeEnableButtons();
   }, []);
 
   const maybeEnableButtons = () => {
     if (gapiInited && gisInited) {
       setIsLoading(false);
-      console.log('✅ Todo listo para autenticar');
+      //console.log('Todo listo para autenticar');
     }
   };
 
@@ -92,8 +92,8 @@ export const useGoogleCalendar = () => {
       return;
     }
 
-    console.log('🔐 Solicitando token de acceso...');
-    
+    console.log('Solicitando token de acceso...');
+
     // Si ya hay un token, lo revocamos primero para forzar nueva autenticación
     if (accessToken) {
       window.google.accounts.oauth2.revoke(accessToken, () => {
@@ -108,7 +108,7 @@ export const useGoogleCalendar = () => {
   const signOut = useCallback(() => {
     if (accessToken) {
       window.google.accounts.oauth2.revoke(accessToken, () => {
-        console.log('✅ Sesión cerrada');
+        console.log('Sesión cerrada');
       });
       setAccessToken(null);
     }
@@ -123,11 +123,11 @@ export const useGoogleCalendar = () => {
     try {
       // Establecer el token de acceso en el cliente
       window.gapi.client.setToken({ access_token: accessToken });
-      
+
       const response = await window.gapi.client.calendar.calendarList.list();
       return response.result.items || [];
     } catch (err) {
-      console.error('❌ Error al obtener calendarios:', err);
+      console.error('Error al obtener calendarios:', err);
       setError('Error al obtener la lista de calendarios');
       throw err;
     }
@@ -141,7 +141,7 @@ export const useGoogleCalendar = () => {
     try {
       // Establecer el token de acceso en el cliente
       window.gapi.client.setToken({ access_token: accessToken });
-      
+
       const calendar = {
         summary: nombre,
         description: descripcion,
@@ -154,7 +154,7 @@ export const useGoogleCalendar = () => {
 
       return response.result;
     } catch (err) {
-      console.error('❌ Error al crear calendario:', err);
+      console.error('Error al crear calendario:', err);
       setError('Error al crear el calendario');
       throw err;
     }
@@ -168,10 +168,10 @@ export const useGoogleCalendar = () => {
     try {
       // Establecer el token de acceso en el cliente
       window.gapi.client.setToken({ access_token: accessToken });
-      
+
       // Usar batch request para múltiples eventos
       const batch = window.gapi.client.newBatch();
-      
+
       // Mapeo de días a números (0=Domingo, 1=Lunes, ..., 6=Sábado)
       const diasNumero = {
         'D': 0,  // Domingo
@@ -182,7 +182,7 @@ export const useGoogleCalendar = () => {
         'V': 5,  // Viernes
         'S': 6   // Sábado
       };
-      
+
       // Convertir día de semana a formato RRULE
       const diasRRULE = {
         'D': 'SU',
@@ -199,15 +199,15 @@ export const useGoogleCalendar = () => {
         const fecha = new Date(fechaInicio + 'T00:00:00');
         const diaObjetivo = diasNumero[diaSemana];
         const diaActual = fecha.getDay();
-        
+
         // Calcular cuántos días hay que avanzar
         let diasDiferencia = diaObjetivo - diaActual;
         if (diasDiferencia < 0) {
           diasDiferencia += 7; // Si ya pasó, ir a la próxima semana
         }
-        
+
         fecha.setDate(fecha.getDate() + diasDiferencia);
-        
+
         // Formatear como YYYY-MM-DD
         const año = fecha.getFullYear();
         const mes = String(fecha.getMonth() + 1).padStart(2, '0');
@@ -219,7 +219,7 @@ export const useGoogleCalendar = () => {
         materia.bloques.forEach((bloque) => {
           const diaRRULE = diasRRULE[bloque.dia];
           const fechaPrimerEvento = calcularPrimeraOcurrencia(fechaInicio, bloque.dia);
-          
+
           const event = {
             summary: materia.materia,
             location: bloque.salon,
@@ -256,9 +256,9 @@ export const useGoogleCalendar = () => {
       // Ejecutar todas las peticiones en un solo batch
       const response = await batch;
       return response;
-      
+
     } catch (err) {
-      console.error('❌ Error al enviar horario completo:', err);
+      console.error('Error al enviar horario completo:', err);
       setError('Error al crear eventos en Google Calendar');
       throw err;
     }
