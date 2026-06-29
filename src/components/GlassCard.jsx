@@ -17,13 +17,14 @@ function GlassCard({ children, sx, ...props }) {
         minHeight: '200px',
         borderRadius: 5,
         backgroundColor: 'rgba(255, 255, 255, 0.65)',
-        backdropFilter: 'blur(20px)',
+        willChange: 'transform', /* Obliga al celular a usar la GPU para esta tarjeta */
+        //backdropFilter: 'blur(20px)',
         border: '1px solid rgba(255, 255, 255, 0.9)',
         boxShadow: '0 20px 50px -12px rgba(0, 0, 0, 0.1)',
-        
+
         // --- ESTILOS DINÁMICOS ---
         // Aquí combinamos los estilos base con los que nos manden (como el ancho)
-        ...sx 
+        ...sx
       }}
       transition={{ type: "spring", stiffness: 300, damping: 30 }}
     >
