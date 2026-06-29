@@ -1,7 +1,7 @@
 // src/screens/ChangelogScreen.jsx
 import Box from '@mui/material/Box';
 import ReactMarkdown from 'react-markdown';
-import changelogContent from '../../public/CHANGELOG.md?raw';
+import changelogContent from '../assets/CHANGELOG.md?raw';
 import NavigationButtons from '../components/NavigationButtons';
 
 function ChangelogScreen({ onVolverInicio }) {
