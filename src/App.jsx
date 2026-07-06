@@ -43,6 +43,8 @@ function App() {
   const [combinaciones, setCombinaciones] = useState([]);
   const [horariosJSON, setHorariosJSON] = useState([]); // Para horarios importados desde JSON
   const [error, setError] = useState({ titulo: '', mensaje: '', pantallaAnterior: '' });
+  // Selección de NRCs en ResultadosScreen — se guarda aquí para sobrevivir cambios de pantalla
+  const [seleccionadosResultados, setSeleccionadosResultados] = useState(new Set());
 
   const goHome = () => {
     setScreen('inicio');
@@ -51,6 +53,7 @@ function App() {
     setCombinaciones([]);
     setHorariosJSON([]);
     setError({ titulo: '', mensaje: '', pantallaAnterior: '' });
+    setSeleccionadosResultados(new Set()); // Limpiar selección al volver al inicio
   };
 
   const volverAtras = () => {
@@ -225,7 +228,14 @@ function App() {
                 {screen === 'generando' && <LoadingScreen />}
 
                 {/* 5. PASAMOS LOS DATOS REALES A LA TABLA */}
-                {screen === 'resultados' && <ResultadosScreen datos={materias} onSiguienteClick={handleSiguiente} onVolverAtras={() => setScreen('importar')} onVolverInicio={goHome} />}
+                {screen === 'resultados' && <ResultadosScreen
+                  datos={materias}
+                  seleccionados={seleccionadosResultados}
+                  onSeleccionChange={setSeleccionadosResultados}
+                  onSiguienteClick={handleSiguiente}
+                  onVolverAtras={() => setScreen('importar')}
+                  onVolverInicio={goHome}
+                />}
 
                 {/* 6. PANTALLA DE CONFIGURACIÓN */}
                 {screen === 'configuracion' && (

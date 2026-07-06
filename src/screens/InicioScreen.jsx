@@ -9,7 +9,7 @@ import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import Skeleton from '@mui/material/Skeleton';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
-const CURRENT_VERSION = '1.1.1';
+const CURRENT_VERSION = '1.1.3';
 
 function InicioScreen({ onComenzarClick, onImportarJSONClick, onPrivacyClick, onTermsClick, onChangelogClick }) {
   const [totalExports, setTotalExports] = useState(0);
@@ -140,18 +140,17 @@ function InicioScreen({ onComenzarClick, onImportarJSONClick, onPrivacyClick, on
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <TrendingUpIcon sx={{ color: '#1e3c72', fontSize: '1.3rem' }} />
-          {loading ? (
-            <Skeleton
-              variant="text"
-              width={60}
-              height={40}
-              sx={{ bgcolor: 'rgba(30,60,114,0.1)' }}
-            />
-          ) : (
-            <Typography variant="h4" sx={{ fontWeight: 'bold', color: '#1e3c72', lineHeight: 1 }}>
-              {totalExports.toLocaleString()}
-            </Typography>
-          )}
+          <Typography variant="h4" sx={{ fontWeight: 'bold', color: '#1e3c72', lineHeight: 1 }}>
+            {loading ? (
+              <Skeleton
+                variant="text"
+                width={60}
+                sx={{ bgcolor: 'rgba(30,60,114,0.1)', display: 'inline-block' }}
+              />
+            ) : (
+              totalExports.toLocaleString()
+            )}
+          </Typography>
         </Box>
         <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.8rem', fontWeight: 500 }}>
           horarios exportados
