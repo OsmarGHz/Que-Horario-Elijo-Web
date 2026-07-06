@@ -2,6 +2,24 @@
 
 Aquí iremos documentando las novedades y mejoras del proyecto.
 
+## Versión 1.1.3 - 2026-07-05
+
+### Rediseño del selector de materias
+- La pantalla de resultados ahora agrupa las opciones de cada materia en tarjetas colapsables, en lugar de mostrarlas en una tabla plana.
+- Cada tarjeta muestra el nombre de la materia, cuántas opciones tiene disponibles y cuántas llevas seleccionadas (ej. `✓ 2/3`).
+- Puedes expandir o colapsar cada materia con un clic para ver sus horarios y profesores disponibles.
+- Se agregó un checkbox a nivel de materia para seleccionar o deseleccionar todas sus opciones de una sola vez.
+- Cada opción ahora muestra el nombre del profesor, el horario y una etiqueta con el NRC.
+- Se incluyó un mensaje cuando no hay resultados para el término buscado.
+
+### Selección persistente entre pantallas
+- La selección de NRCs ahora se guarda en el estado raíz de la app, por lo que no se pierde si navegas hacia atrás y regresas a la pantalla de resultados.
+
+### Corrección del skeleton del contador de exportaciones
+- Se corrigió un problema de layout en la pantalla de inicio donde el skeleton del contador de horarios exportados causaba un salto visual al cargar.
+
+---
+
 ## Versión 1.1.2 - 2026-06-29
 - Optimización importante en el rendimiento para que las pantallas y animaciones se sientan mucho más fluidas y rápidas.
 
