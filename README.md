@@ -1,257 +1,132 @@
-# ¿Qué Horario Elijo? (Schedule Optimizer)
+# ¿Qué Horario Elijo?
 
-> **University Schedule Generator**  
-> Automates finding conflict-free class combinations from 200+ sections.
+**English** · [Español](README.es.md)
 
 [![Live Demo](https://img.shields.io/badge/demo-live-success)](https://osmarghz.github.io/Que-Horario-Elijo-Web/)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](LICENSE)
-[![Made with React](https://img.shields.io/badge/React-18-61DAFB?logo=react)](https://react.dev/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 
-*A student project addressing a scheduling problem faced by 3,500+ students at BUAP's Faculty of Computer Science (Mexico)*
+A web application for planning university class schedules without time conflicts. Upload the course offering PDF (or try the built-in sample catalog), select the sections you want to consider, configure your constraints, and compare every valid combination.
 
----
+I built it for students at BUAP's Faculty of Computer Science (FCC, Mexico). Every semester, students go through a PDF with hundreds of course sections (each identified by a 5-digit NRC) and manually test combinations until one fits. This app automates the process and exports the chosen schedule to Excel, JSON, Google Calendar, or a shareable link.
 
-## What It Does
+The UI and domain identifiers are in Spanish because the target users are Spanish-speaking university students.
 
-This tool automates the tedious process of creating university class schedules:
+**Live demo:** https://osmarghz.github.io/Que-Horario-Elijo-Web/  
+*(Click **Probar con materias de ejemplo** on the home screen to test the full flow without a BUAP PDF.)*
 
-1. **Upload PDF:** Import your university's official schedule document (list of professors, subjects, and class times)
-2. **Select Classes:** Choose which professors/sections you want to take
-3. **Generate Combinations:** Automatically creates all possible schedule combinations without time conflicts
-4. **Export:** Save your favorite schedule to Excel, JSON, or Google Calendar
+## Features
 
-## Why I Built This
-
-At BUAP's Faculty of Computer Science (3,500+ students), we receive a PDF with 200+ class sections each semester. Manually checking which combinations don't conflict takes hours. This tool does it in seconds.
-
-**Current Reach:** Shared with ~200 students via WhatsApp groups. Open-sourced for anyone facing similar scheduling challenges.
-
----
-
-## Live Demo
-
-**🌐 https://osmarghz.github.io/Que-Horario-Elijo-Web/**
-
-*Try it with the course schedule PDF from BUAP's Faculty of Computer Science*
-
-
----
-
-## Key Features
-
-### PDF Import
-- Extracts course data from university schedule PDFs (PyMuPDF)
-- Parses: course codes (NRC), subject names, professors, schedules, classrooms
-- Cleans and validates data with Pandas
-
-### Smart Combination Generator
-- Generates all possible schedules based on selected courses
-- Automatically detects and prevents time conflicts
-- Filter options: skip specific days, prefer morning/afternoon classes
-
-### Schedule Visualization
-- Weekly calendar view with color-coded courses
-- Browse through all valid combinations
-- Sort by fewest courses or shortest campus hours
-
-### Export Options
-- **Excel:** Formatted spreadsheet with weekly schedule
-- **JSON:** Complete data structure
-- **Google Calendar:** Direct sync
-- **Share Link:** Send schedules with unique URLs (6-month expiration)
-
----
+1. **Catalog import:** upload an FCC BUAP course schedule PDF (or load the built-in fictional catalog / sample PDF).
+2. **Section selection:** search courses by name, professor, or NRC, grouped by course in collapsible cards; selections persist across screens.
+3. **Constraints:** set minimum and maximum number of courses, maximum daily hours on campus (including gaps), and allowed days/time windows.
+4. **Weekly calendar view:** browse all valid combinations, sorted by course count or total campus hours.
+5. **Export & sharing:**
+   - **Excel (`.xlsx`):** formatted weekly grid with merged multi-hour blocks and color-coded courses (ExcelJS).
+   - **JSON:** export and re-import schedules later.
+   - **Google Calendar:** OAuth sign-in and batch creation of recurring weekly events (`RRULE`).
+   - **Shareable links:** store a schedule in Supabase/PostgreSQL with an automatically expiring 6-month UUID link.
 
 ## Tech Stack
 
-### Frontend
-```
-React 18          - UI Library
-Material-UI (MUI) - Component Library
-Vite              - Build Tool & Dev Server
-Framer Motion     - Animations
-ExcelJS           - Excel Export
-```
+| Layer | Technology |
+|---|---|
+| Frontend | React 19, Material UI 7, Vite 7, Framer Motion, ExcelJS |
+| Backend | Python 3.11+, FastAPI, Pydantic, Uvicorn |
+| PDF parsing | PyMuPDF (`pymupdf`), regular expressions, pandas |
+| Persistence (optional) | Supabase (PostgreSQL with Row Level Security) |
+| External integrations | Google Identity Services + Google Calendar API v3 |
+| Tests & CI | `unittest`, FastAPI `TestClient` (`httpx`), ESLint, GitHub Actions |
 
-### Backend
-```
-FastAPI           - Modern Python Web Framework
-Python 3.14       - Programming Language
-Pandas            - Data Processing
-PyMuPDF (fitz)    - PDF Parsing
-Uvicorn           - ASGI Server
-```
+## Architecture
 
-### Database
-```
-Supabase          - PostgreSQL as a Service
-PostgreSQL        - Relational Database
-```
-
-### Deployment
-```
-GitHub Pages      - Frontend Hosting
-Heroku            - Backend Hosting
-GitHub Actions    - CI/CD (optional)
+```text
+PDF / Sample catalog
+        │
+        ▼
+backend/extraer_pdf.py ──► catalog (NRC, course, professor, schedule)
+                                   │
+React: selection + constraints ────┤
+                                   ▼
+backend/schemas.py ──► backend/generar_horarios.py ──► valid schedules
+                                                              │
+                                                              ├──► Weekly view / Excel / JSON / Google Calendar
+                                                              └──► backend/storage.py ──► Supabase (optional)
 ```
 
----
+### Modular layout
 
-## Installation & Usage
+- `backend/app.py` — HTTP routes, CORS, size/combination guardrails, and compact error handlers.
+- `backend/schemas.py` — Pydantic validation models for schedules, constraints, and shared-link payloads.
+- `backend/extraer_pdf.py` — PyMuPDF text extraction, NRC-based row splitting, regex parsing of the 9-column FCC BUAP layout, hour validation, and skipped-row counting.
+- `backend/generar_horarios.py` — Schedule block parsing (expanding grouped days like `LJ` into Monday and Thursday), conflict detection, stay calculation, and exhaustive combination filtering.
+- `backend/storage.py` — Optional Supabase client for the export counter (atomic SQL RPC with fallback) and 6-month shareable schedules.
+- `src/utils/api.js` — Shared API URL, limits, course-name normalization, and error extraction.
+- `src/screens/` & `src/hooks/useGoogleCalendar.js` — Step-by-step UI screens and Google Calendar OAuth hook.
 
-### Prerequisites
+## Design Decisions
 
-- **Node.js** 18+ and npm
-- **Python** 3.11+
-- **Supabase** account (free tier available)
+- **Exhaustive search with explicit guardrails (not backtracking):** `generar_horarios.py` enumerates candidates with `itertools.combinations` and filters by course uniqueness, time overlaps, day/time windows, and daily stay. Before running, the API computes candidate count via `math.comb` and rejects requests above 100,000 candidates.
+- **Explicit error over silent truncation:** if more than 5,000 valid schedules are found, the API asks the user to narrow the selection instead of returning a partial list.
+- **Half-open intervals `[start, end)`:** back-to-back classes (e.g., 09:00–10:00 and 10:00–11:00) do not conflict.
+- **Stateless schedule generation:** each `/generar-horarios/` request carries its own catalog instead of relying on server-side global state.
+- **Input and file-handling limits:** PDFs are limited to 4 MB, 40 pages, and no password; uploads are written to a randomly named `TemporaryDirectory` (client filenames are never used as paths) and deleted immediately. Catalogs allow up to 500 sections and 20 selected sections.
+- **Optional external services:** running locally requires no Supabase or Google credentials. When `SUPABASE_URL` / `SUPABASE_SERVICE_KEY` are absent, core scheduling works normally and sharing endpoints return HTTP 503.
 
-### 1. Clone Repository
+## Running Locally
 
-```bash
-git clone https://github.com/OsmarGHz/Que-Horario-Elijo-Web.git
-cd Que-Horario-Elijo-Web
+Requirements: **Node.js 22+** and **Python 3.11 or 3.12**.
+
+### 1. Install dependencies
+
+```sh
+npm ci
+python3 -m venv .venv
+.venv/bin/python -m pip install -r backend/requirements-dev.txt
 ```
 
-### 2. Configure Database
+### 2. Start backend and frontend
 
-1. Create a project on [Supabase](https://supabase.com)
-2. Go to **SQL Editor** and run `database/schema.sql`
-3. Copy **Project URL** and **Service Role Key** from API Settings
+Terminal 1 — API (runs without `.env` in local mode):
 
-### 3. Configure Environment Variables
-
-```bash
-cp .env.example .env
-# Edit .env with your Supabase credentials
+```sh
+.venv/bin/python -m uvicorn backend.app:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-### 4. Install Dependencies
+Terminal 2 — Frontend:
 
-**Frontend:**
-```bash
-npm install
-```
-
-**Backend:**
-```bash
-cd backend
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\\Scripts\\activate
-pip install -r requirements.txt
-```
-
-### 5. Run in Development
-
-**Terminal 1 - Backend:**
-```bash
-cd backend
-python -m uvicorn app:app --reload
-# Backend at http://localhost:8000
-```
-
-**Terminal 2 - Frontend:**
-```bash
+```sh
 npm run dev
-# Frontend at http://localhost:5173
 ```
 
-### 6. Use the Application
+Open `http://localhost:5173/Que-Horario-Elijo-Web/`.
 
-1. Open http://localhost:5173
-2. Upload schedule PDF (or use JSON)
-3. Select desired subjects
-4. Configure preferences (free days, schedule, etc.)
-5. Generate combinations
-6. Export your favorite schedule
+> **Optional integrations (Supabase & Google Calendar):** copy `.env.example` to `.env`, run `database/schema.sql` in Supabase's SQL Editor, and set `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `VITE_GOOGLE_CLIENT_ID`, and `VITE_GOOGLE_API_KEY`.
 
----
+## Tests & Validation
 
-## Screenshots
-
-*TODO: Add interface screenshots*
-
----
-
-## System Architecture
-
-```
-┌─────────────┐         ┌──────────────┐         ┌────────────┐
-│    User     │ ◄─────► │   Frontend   │ ◄─────► │  Backend   │
-│  (Browser)  │         │   (React)    │         │  (FastAPI) │
-└─────────────┘         └──────────────┘         └────────────┘
-                               │                        │
-                               │                        ▼
-                               │                  ┌────────────┐
-                               └─────────────────►│  Supabase  │
-                                                  │ PostgreSQL │
-                                                  └────────────┘
+```sh
+.venv/bin/python -m unittest discover -s tests -v
+npm run lint
+npm run build
 ```
 
-**Data Flow:**
-1. User uploads PDF → Backend parses with PyMuPDF
-2. Backend processes with Pandas → Returns cleaned subjects
-3. User selects subjects → Backend generates combinations
-4. Frontend renders calendars → User exports/shares
-5. Export/Share → Increments counter in Supabase
+- `tests/test_domain.py` — conflicts, adjacent intervals, grouped days (`LJ`), normalized course deduplication, campus stay limits, and PDF row parsing (including invalid hours and `Ü`).
+- `tests/test_schemas.py` — validation of invalid requests and shared-schedule payloads.
+- `tests/test_api.py` — full PDF → API → schedule round trip, skipped-row reporting, size/limit errors, and storage states (disabled, invalid UUID, not found, expired).
 
----
+GitHub Actions (`.github/workflows/ci.yml`) runs these checks on pushes and pull requests to `main`.
 
-## Technical Challenges Solved
+## Limitations
 
-### 1. Efficient Combinatorial Algorithm
-**Problem:** Generate all combinations without memory explosion  
-**Solution:** Recursive algorithm with backtracking that validates conflicts on-the-fly
-
-### 2. Automatic Link Expiration
-**Problem:** Shared links should expire after 6 months  
-**Solution:** PostgreSQL `INTERVAL '6 months'` + backend verification
-
-### 3. Dynamic URLs (Local vs Production)
-**Problem:** Hardcoded links didn't work on localhost  
-**Solution:** `window.location.origin` + backend returns only IDs
-
-### 4. Persistence on Ephemeral Heroku
-**Problem:** Counter reset every 24h (ephemeral filesystem)  
-**Solution:** Migration to Supabase PostgreSQL with UPSERTs
-
-### 5. Parsing Unstructured PDFs
-**Problem:** University PDFs without consistent format  
-**Solution:** Regex patterns + Pandas validation + exception handling
-
----
+- The PDF parser targets the FCC BUAP schedule layout and does not perform OCR. Rows that cannot be parsed are skipped, and the UI warns how many were omitted.
+- Two sections are treated as the same course if they share the same normalized name (ignoring case and extra whitespace).
+- Walking/travel time between classrooms is not modeled.
+- Public sharing and export-counter endpoints do not enforce per-user authentication or rate limiting.
 
 ## License
 
-This project is licensed under **AGPL-3.0**. See [LICENSE](LICENSE) for details.
-
-### Commercial Use
-For use without AGPL-3.0 restrictions, contact for commercial licensing.  
-See [COPYRIGHT.md](COPYRIGHT.md) for more information.
+Licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**. See [LICENSE](LICENSE) for the full text and [COPYRIGHT.md](COPYRIGHT.md) for authorship and commercial licensing inquiries.
 
 ---
 
-## Author
-
-**Osmar Javier Hernandez Prado**  
-- GitHub: [@OsmarGHz](https://github.com/OsmarGHz)  
-- Project: Engineering Student  
-- Email: [contacto-que-horario-elijo@googlegroups.com]
-
----
-
-## Acknowledgments
-
-- BUAP Faculty of Computer Science for the problem that inspired this project
-- FastAPI and React communities for excellent documentation
-- Supabase for their outstanding PostgreSQL platform
-
----
-
-## Future Improvements
-
-- [ ] Save favorite schedules (user accounts)
-- [ ] Export schedule as PDF
-- [ ] Mobile app version
-
----
+Built by Osmar Javier Hernandez Prado · [GitHub](https://github.com/OsmarGHz)
