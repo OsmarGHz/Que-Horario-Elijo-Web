@@ -2,6 +2,25 @@
 
 Aquí iremos documentando las novedades y mejoras del proyecto.
 
+## Versión 1.2.0 - 2026-11-24
+
+### Catálogo y PDF de ejemplo
+- Agregamos el botón **Probar con materias de ejemplo** en la pantalla de inicio para explorar toda la app sin necesitar un PDF de oferta académica.
+- Ahora puedes descargar un PDF de ejemplo desde la pantalla de importación para probar la extracción de horarios.
+- Se actualizó el enlace directo a la página de horarios de la FCC BUAP.
+
+### Mejoras al lector de PDF y generador de horarios
+- Los días agrupados en un mismo renglón del PDF (como `LJ`) ahora se separan correctamente en bloques por día para detectar empalmes con precisión.
+- Se corrigió la lectura de nombres de profesores con diéresis (`Ü`) y se validan los rangos de hora antes de cargarlos.
+- Si una fila del PDF no se puede leer, ahora se omite y aparece un aviso indicando cuántas filas se omitieron, en lugar de rechazar todo el archivo.
+- La detección de materias duplicadas ignora diferencias de mayúsculas y espacios extra.
+
+### Estabilidad y seguridad
+- Validación previa del archivo PDF (formato y máximo 4 MB) y límites claros de secciones y combinaciones para evitar bloqueos en el navegador o el servidor.
+- Se mejoró el manejo de errores y la seguridad del backend (procesamiento aislado de archivos temporales y validación de enlaces compartidos).
+
+---
+
 ## Versión 1.1.3 - 2026-07-05
 
 ### Rediseño del selector de materias

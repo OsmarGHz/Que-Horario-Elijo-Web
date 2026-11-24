@@ -11,7 +11,7 @@ import Skeleton from '@mui/material/Skeleton';
 
 import { API_URL } from '../utils/api.js';
 
-const CURRENT_VERSION = '1.1.3';
+const CURRENT_VERSION = '1.2.0';
 
 function InicioScreen({ onComenzarClick, onProbarEjemploClick, onImportarJSONClick, onPrivacyClick, onTermsClick, onChangelogClick }) {
   const [totalExports, setTotalExports] = useState(0);
