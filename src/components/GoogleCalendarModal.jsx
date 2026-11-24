@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
@@ -28,13 +28,7 @@ function GoogleCalendarModal({ open, onClose, materias, isSignedIn, onSignIn, on
   const [nombreNuevoCalendario, setNombreNuevoCalendario] = useState('');
   const [cargandoCalendarios, setCargandoCalendarios] = useState(false);
 
-  useEffect(() => {
-    if (isSignedIn && open) {
-      cargarCalendarios();
-    }
-  }, [isSignedIn, open]);
-
-  const cargarCalendarios = async () => {
+  const cargarCalendarios = useCallback(async () => {
     try {
       setCargandoCalendarios(true);
       const cals = await onObtenerCalendarios();
@@ -61,7 +55,13 @@ function GoogleCalendarModal({ open, onClose, materias, isSignedIn, onSignIn, on
     } finally {
       setCargandoCalendarios(false);
     }
-  };
+  }, [onObtenerCalendarios]);
+
+  useEffect(() => {
+    if (isSignedIn && open) {
+      cargarCalendarios();
+    }
+  }, [isSignedIn, open, cargarCalendarios]);
 
   const handleCrearCalendario = async () => {
     if (!nombreNuevoCalendario.trim()) {
@@ -77,7 +77,7 @@ function GoogleCalendarModal({ open, onClose, materias, isSignedIn, onSignIn, on
       setMostrarNuevoCalendario(false);
       setNombreNuevoCalendario('');
       setError('');
-    } catch (err) {
+    } catch {
       setError('Error al crear el calendario');
     } finally {
       setCargando(false);

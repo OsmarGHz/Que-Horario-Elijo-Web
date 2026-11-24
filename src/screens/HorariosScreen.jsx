@@ -30,7 +30,7 @@ import TextField from '@mui/material/TextField';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import CheckIcon from '@mui/icons-material/Check';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
+import { API_URL, extraerMensajeError } from '../utils/api.js';
 
 const DIAS_SEMANA = ['L', 'A', 'M', 'J', 'V', 'S', 'D'];
 const NOMBRES_DIAS = {
@@ -184,8 +184,8 @@ function HorariosScreen({ combinaciones = [], hideHeader = false, hideShareButto
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ schedule_data: scheduleData })
       });
-      const data = await response.json();
-      if (data.status === 'success') {
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && data.status === 'success') {
         // Construir URL basándose en la ubicación actual
         const baseUrl = window.location.origin + window.location.pathname;
         const shareUrl = `${baseUrl}#/shared/${data.share_id}`;
@@ -196,7 +196,7 @@ function HorariosScreen({ combinaciones = [], hideHeader = false, hideShareButto
         // Incrementar contador (compartir cuenta como exportación)
         incrementarContadorExportaciones();
       } else {
-        alert('Error al compartir el horario: ' + data.message);
+        alert('Error al compartir el horario: ' + extraerMensajeError(data, 'No se pudo generar el enlace.'));
       }
     } catch (error) {
       console.error('Error compartiendo horario:', error);

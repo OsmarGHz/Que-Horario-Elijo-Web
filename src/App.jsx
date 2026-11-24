@@ -1,10 +1,15 @@
 import { useState, useEffect } from 'react';
+import Alert from '@mui/material/Alert';
 import Container from '@mui/material/Container';
 import Box from '@mui/material/Box';
 import { AnimatePresence, motion } from 'framer-motion';
 
-// API URL desde variables de entorno
-const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
+import {
+  API_URL,
+  MAX_SECCIONES_SELECCIONADAS,
+  extraerMensajeError,
+  normalizarMateria,
+} from './utils/api.js';
 
 // Importamos Pantallas
 import InicioScreen from './screens/InicioScreen.jsx';
@@ -43,6 +48,7 @@ function App() {
   const [combinaciones, setCombinaciones] = useState([]);
   const [horariosJSON, setHorariosJSON] = useState([]); // Para horarios importados desde JSON
   const [error, setError] = useState({ titulo: '', mensaje: '', pantallaAnterior: '' });
+  const [filasOmitidas, setFilasOmitidas] = useState(0);
   // Selección de NRCs en ResultadosScreen — se guarda aquí para sobrevivir cambios de pantalla
   const [seleccionadosResultados, setSeleccionadosResultados] = useState(new Set());
 
@@ -52,6 +58,7 @@ function App() {
     setNrcsSeleccionados([]);
     setCombinaciones([]);
     setHorariosJSON([]);
+    setFilasOmitidas(0);
     setError({ titulo: '', mensaje: '', pantallaAnterior: '' });
     setSeleccionadosResultados(new Set()); // Limpiar selección al volver al inicio
   };
@@ -100,20 +107,21 @@ function App() {
         })
       });
 
-      const result = await response.json();
+      const result = await response.json().catch(() => ({}));
 
-      if (result.status === 'success') {
-        //console.log('Combinaciones generadas:', result.data);
+      if (response.ok && result.status === 'success') {
         setCombinaciones(result.data);
 
         setTimeout(() => {
           setScreen('horarios');
         }, 500);
       } else {
-        // Mostrar pantalla de error en lugar de alert
         setError({
           titulo: 'No se generaron horarios',
-          mensaje: result.message || 'No se encontraron combinaciones válidas con las restricciones dadas. Intenta ajustar los filtros o seleccionar más materias.',
+          mensaje: extraerMensajeError(
+            result,
+            'No se encontraron combinaciones válidas con las restricciones dadas. Intenta ajustar los filtros o seleccionar más materias.'
+          ),
           pantallaAnterior: 'configuracion'
         });
         setTimeout(() => {
@@ -135,8 +143,50 @@ function App() {
 
   // Función para manejar la selección de materias
   const handleSiguiente = (nrcs) => {
+    if (nrcs.length > MAX_SECCIONES_SELECCIONADAS) {
+      setError({
+        titulo: 'Demasiadas secciones seleccionadas',
+        mensaje: `Selecciona como máximo ${MAX_SECCIONES_SELECCIONADAS} secciones para evitar búsquedas demasiado largas.`,
+        pantallaAnterior: 'resultados'
+      });
+      setScreen('error');
+      return;
+    }
     setNrcsSeleccionados(nrcs);
     setScreen('configuracion');
+  };
+
+  // Carga el catálogo ficticio de ejemplo desde el backend
+  const cargarEjemplo = async () => {
+    setScreen('generando');
+    try {
+      const response = await fetch(`${API_URL}/example`);
+      const result = await response.json().catch(() => ({}));
+
+      if (response.ok && result.status === 'success' && Array.isArray(result.data)) {
+        setMaterias(result.data);
+        setFilasOmitidas(0);
+        setSeleccionadosResultados(new Set());
+        setTimeout(() => {
+          setScreen('resultados');
+        }, 300);
+      } else {
+        setError({
+          titulo: 'No se pudo cargar el ejemplo',
+          mensaje: extraerMensajeError(result, 'No se pudo obtener el catálogo de ejemplo desde el servidor.'),
+          pantallaAnterior: 'inicio'
+        });
+        setScreen('error');
+      }
+    } catch (error) {
+      console.error('Error cargando ejemplo:', error);
+      setError({
+        titulo: 'Error de conexión',
+        mensaje: 'No se pudo conectar con el servidor. Por favor, intenta nuevamente en unos momentos.',
+        pantallaAnterior: 'inicio'
+      });
+      setScreen('error');
+    }
   };
 
   // Logica de la conexión con el servidor de Python
@@ -156,21 +206,24 @@ function App() {
         body: formData,
       });
 
-      const result = await response.json();
+      const result = await response.json().catch(() => ({}));
 
-      if (result.status === 'success') {
-        //console.log("Datos recibidos:", result.data);
-        setMaterias(result.data); // Guardamos los datos en el estado
+      if (response.ok && result.status === 'success') {
+        setMaterias(result.data);
+        setFilasOmitidas(result.omitidas || 0);
+        setSeleccionadosResultados(new Set());
 
         // Pequeño delay estético para que se vea la animación de carga
         setTimeout(() => {
           setScreen('resultados');
         }, 500);
       } else {
-        // Mostrar pantalla de error en lugar de alert
         setError({
           titulo: 'Error al procesar PDF',
-          mensaje: result.message || 'No se pudieron extraer las materias del archivo PDF. Verifica que el archivo tenga el formato correcto de programación académica.',
+          mensaje: extraerMensajeError(
+            result,
+            'No se pudieron extraer las materias del archivo PDF. Verifica que el archivo tenga el formato correcto de programación académica.'
+          ),
           pantallaAnterior: 'importar'
         });
         setTimeout(() => {
@@ -217,6 +270,7 @@ function App() {
                 {screen === 'inicio' && (
                   <InicioScreen
                     onComenzarClick={() => setScreen('importar')}
+                    onProbarEjemploClick={cargarEjemplo}
                     onImportarJSONClick={() => setScreen('importarJSON')}
                     onPrivacyClick={() => setScreen('privacy')}
                     onTermsClick={() => setScreen('terms')}
@@ -228,25 +282,37 @@ function App() {
                 {screen === 'generando' && <LoadingScreen />}
 
                 {/* 5. PASAMOS LOS DATOS REALES A LA TABLA */}
-                {screen === 'resultados' && <ResultadosScreen
-                  datos={materias}
-                  seleccionados={seleccionadosResultados}
-                  onSeleccionChange={setSeleccionadosResultados}
-                  onSiguienteClick={handleSiguiente}
-                  onVolverAtras={() => setScreen('importar')}
-                  onVolverInicio={goHome}
-                />}
+                {screen === 'resultados' && (
+                  <>
+                    {filasOmitidas > 0 && (
+                      <Alert severity="warning" sx={{ m: { xs: 2, sm: 3 }, mb: 0 }}>
+                        {filasOmitidas === 1
+                          ? 'Una fila del PDF no se pudo leer y se omitió.'
+                          : `${filasOmitidas} filas del PDF no se pudieron leer y se omitieron.`}{' '}
+                        Revisa que no falte ninguna materia.
+                      </Alert>
+                    )}
+                    <ResultadosScreen
+                      datos={materias}
+                      seleccionados={seleccionadosResultados}
+                      onSeleccionChange={setSeleccionadosResultados}
+                      onSiguienteClick={handleSiguiente}
+                      onVolverAtras={() => setScreen('importar')}
+                      onVolverInicio={goHome}
+                    />
+                  </>
+                )}
 
                 {/* 6. PANTALLA DE CONFIGURACIÓN */}
                 {screen === 'configuracion' && (
                   <ConfiguracionScreen
                     onGenerarClick={generarHorarios}
                     totalMateriasSeleccionadas={
-                      // Contar materias únicas (no NRCs)
+                      // Contar materias únicas (no NRCs), igual que el backend
                       new Set(
                         materias
                           .filter(m => nrcsSeleccionados.includes(m.nrc))
-                          .map(m => m.materia)
+                          .map(m => normalizarMateria(m.materia))
                       ).size
                     }
                     onVolverAtras={() => setScreen('resultados')}

@@ -49,7 +49,7 @@ function ImportarJSONScreen({ onCargarHorarios }) {
             try {
               const horario = JSON.parse(e.target.result);
               resolve(horario);
-            } catch (err) {
+            } catch {
               reject(new Error(`Error al leer ${file.name}: formato JSON inválido`));
             }
           };

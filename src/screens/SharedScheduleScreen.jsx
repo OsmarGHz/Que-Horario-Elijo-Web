@@ -7,7 +7,7 @@ import Button from '@mui/material/Button';
 import HomeIcon from '@mui/icons-material/Home';
 import HorariosScreen from './HorariosScreen.jsx';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
+import { API_URL, extraerMensajeError } from '../utils/api.js';
 
 function SharedScheduleScreen({ shareId, onGoHome }) {
     const [loading, setLoading] = useState(true);
@@ -18,9 +18,9 @@ function SharedScheduleScreen({ shareId, onGoHome }) {
         const fetchSharedSchedule = async () => {
             try {
                 const response = await fetch(`${API_URL}/shared-schedule/${shareId}`);
-                const data = await response.json();
+                const data = await response.json().catch(() => ({}));
 
-                if (data.status === 'success') {
+                if (response.ok && data.status === 'success') {
                     // Convertir los datos del backend al formato que espera HorariosScreen
                     const combinaciones = [data.schedule_data.horario.materias.map(materia => ({
                         nrc: materia.nrc,
@@ -32,7 +32,7 @@ function SharedScheduleScreen({ shareId, onGoHome }) {
                     setScheduleData(combinaciones);
                     setLoading(false);
                 } else {
-                    setError(data.message || 'Error al cargar el calendario compartido');
+                    setError(extraerMensajeError(data, 'Error al cargar el calendario compartido'));
                     setLoading(false);
                 }
             } catch (err) {

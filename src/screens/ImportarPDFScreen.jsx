@@ -1,12 +1,16 @@
 // src/screens/ImportarPDFScreen.jsx
 import { useState } from 'react';
+import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
+import Link from '@mui/material/Link';
 import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import { styled } from '@mui/material/styles';
-import UploadFileIcon from '@mui/icons-material/UploadFile'; // Icono para subir
-import SendIcon from '@mui/icons-material/Send'; // Icono para enviar
+import UploadFileIcon from '@mui/icons-material/UploadFile';
+import SendIcon from '@mui/icons-material/Send';
+
+import { MAX_PDF_BYTES } from '../utils/api.js';
 
 const VisuallyHiddenInput = styled('input')({
   clip: 'rect(0 0 0 0)',
@@ -15,11 +19,19 @@ const VisuallyHiddenInput = styled('input')({
 
 function ImportarPDFScreen({ onEnviarClick }) {
   const [file, setFile] = useState(null);
+  const [error, setError] = useState('');
 
   const handleFileChange = (event) => {
-    if (event.target.files && event.target.files[0]) {
-      setFile(event.target.files[0]);
+    const candidate = event.target.files?.[0];
+    setFile(null);
+    setError('');
+    if (!candidate) return;
+
+    if (!candidate.name.toLowerCase().endsWith('.pdf') || candidate.size > MAX_PDF_BYTES) {
+      setError('Selecciona un archivo PDF de hasta 4 MB.');
+      return;
     }
+    setFile(candidate);
   };
 
   const handleSubmit = () => {
@@ -46,9 +58,9 @@ function ImportarPDFScreen({ onEnviarClick }) {
         <p>De momento soporta el formato de FCC Buap.</p>
         <p>
           Puedes descargar tu archivo PDF{' '}
-          <a 
-            href="https://www.cs.buap.mx/~secreacademica/Servicios-Escolares.html" 
-            target="_blank" 
+          <a
+            href="https://secreacademica.cs.buap.mx/Servicios-Escolares.html"
+            target="_blank"
             rel="noopener noreferrer"
             style={{ color: '#1e3c72', fontWeight: 'bold', textDecoration: 'underline' }}
           >
@@ -60,8 +72,18 @@ function ImportarPDFScreen({ onEnviarClick }) {
       </Box>
 
       <Typography variant="body1" color="text.secondary">
-        Sube el PDF oficial de horarios de tu carrera.
+        Sube el PDF oficial de horarios de tu carrera (hasta 4 MB y 40 páginas).
       </Typography>
+
+      <Link href={`${import.meta.env.BASE_URL}examples/horarios-ejemplo.pdf`} download underline="hover">
+        Descargar PDF de ejemplo (datos ficticios)
+      </Link>
+
+      {error && (
+        <Alert severity="error" sx={{ width: '100%' }}>
+          {error}
+        </Alert>
+      )}
 
       <Stack spacing={2} direction="column" alignItems="center" sx={{ mt: 2, width: '100%' }}>
         <Button

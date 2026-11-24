@@ -6,13 +6,16 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import FileUploadIcon from '@mui/icons-material/FileUpload';
 import { useState, useEffect } from 'react';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
+import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import Skeleton from '@mui/material/Skeleton';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
+import { API_URL } from '../utils/api.js';
+
 const CURRENT_VERSION = '1.1.3';
 
-function InicioScreen({ onComenzarClick, onImportarJSONClick, onPrivacyClick, onTermsClick, onChangelogClick }) {
+function InicioScreen({ onComenzarClick, onProbarEjemploClick, onImportarJSONClick, onPrivacyClick, onTermsClick, onChangelogClick }) {
   const [totalExports, setTotalExports] = useState(0);
+  const [statsEnabled, setStatsEnabled] = useState(true);
   const [loading, setLoading] = useState(true);
   const [hasNewVersion, setHasNewVersion] = useState(false);
 
@@ -22,7 +25,11 @@ function InicioScreen({ onComenzarClick, onImportarJSONClick, onPrivacyClick, on
       .then(res => res.json())
       .then(data => {
         if (data.status === 'success') {
-          setTotalExports(data.total_exports);
+          if (data.enabled === false) {
+            setStatsEnabled(false);
+          } else {
+            setTotalExports(data.total_exports);
+          }
         }
       })
       .catch(err => console.error('Error obteniendo stats:', err))
@@ -55,7 +62,7 @@ function InicioScreen({ onComenzarClick, onImportarJSONClick, onPrivacyClick, on
       }}
     >
       <Typography variant="h2" component="h1" sx={{ fontWeight: 'bold', fontSize: { xs: '2rem', md: '3.5rem' }, color: '#1e3c72' }}>
-        ¿Que Horario Elijo?
+        ¿Qué Horario Elijo?
       </Typography>
 
       {/* Badge de versión clickable - Estilo Píldora */}
@@ -71,7 +78,7 @@ function InicioScreen({ onComenzarClick, onImportarJSONClick, onPrivacyClick, on
           borderRadius: 50,
           color: '#1e3c72',
           fontSize: '0.85rem',
-          fontWeight: '',
+          fontWeight: 500,
           cursor: 'pointer',
           transition: 'all 0.2s ease',
           position: 'relative',
@@ -115,47 +122,49 @@ function InicioScreen({ onComenzarClick, onImportarJSONClick, onPrivacyClick, on
         Crea combinaciones de materias, descarga horarios y expórtalos a Excel o Google Calendar en pocos pasos.
       </Typography>
 
-      {/* Contador de exportaciones - Siempre visible */}
-      <Box
-        sx={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 0.5,
-          px: 4,
-          py: 2,
-          borderRadius: 4,
-          bgcolor: 'rgba(30,60,114,0.06)',
-          border: '2px solid rgba(30,60,114,0.12)',
-          minWidth: '200px',
-          transition: 'all 0.3s ease',
-          '&:hover': {
-            bgcolor: 'rgba(30,60,114,0.1)',
-            borderColor: 'rgba(30,60,114,0.2)',
-            transform: 'translateY(-2px)',
-            boxShadow: '0 4px 12px rgba(30,60,114,0.15)'
-          }
-        }}
-      >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <TrendingUpIcon sx={{ color: '#1e3c72', fontSize: '1.3rem' }} />
-          <Typography variant="h4" sx={{ fontWeight: 'bold', color: '#1e3c72', lineHeight: 1 }}>
-            {loading ? (
-              <Skeleton
-                variant="text"
-                width={60}
-                sx={{ bgcolor: 'rgba(30,60,114,0.1)', display: 'inline-block' }}
-              />
-            ) : (
-              totalExports.toLocaleString()
-            )}
+      {/* Contador de exportaciones (visible cuando Supabase está activo) */}
+      {statsEnabled && (
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 0.5,
+            px: 4,
+            py: 2,
+            borderRadius: 4,
+            bgcolor: 'rgba(30,60,114,0.06)',
+            border: '2px solid rgba(30,60,114,0.12)',
+            minWidth: '200px',
+            transition: 'all 0.3s ease',
+            '&:hover': {
+              bgcolor: 'rgba(30,60,114,0.1)',
+              borderColor: 'rgba(30,60,114,0.2)',
+              transform: 'translateY(-2px)',
+              boxShadow: '0 4px 12px rgba(30,60,114,0.15)'
+            }
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <TrendingUpIcon sx={{ color: '#1e3c72', fontSize: '1.3rem' }} />
+            <Typography variant="h4" sx={{ fontWeight: 'bold', color: '#1e3c72', lineHeight: 1 }}>
+              {loading ? (
+                <Skeleton
+                  variant="text"
+                  width={60}
+                  sx={{ bgcolor: 'rgba(30,60,114,0.1)', display: 'inline-block' }}
+                />
+              ) : (
+                totalExports.toLocaleString()
+              )}
+            </Typography>
+          </Box>
+          <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.8rem', fontWeight: 500 }}>
+            horarios exportados
           </Typography>
         </Box>
-        <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.8rem', fontWeight: 500 }}>
-          horarios exportados
-        </Typography>
-      </Box>
+      )}
 
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1, width: '100%', maxWidth: 400 }}>
         <Button
@@ -172,6 +181,27 @@ function InicioScreen({ onComenzarClick, onImportarJSONClick, onPrivacyClick, on
         >
           Comenzar
         </Button>
+
+        {onProbarEjemploClick && (
+          <Button
+            variant="outlined"
+            size="large"
+            onClick={onProbarEjemploClick}
+            startIcon={<PlayArrowIcon />}
+            sx={{
+              px: 4,
+              borderRadius: 50,
+              borderColor: '#1e3c72',
+              color: '#1e3c72',
+              '&:hover': {
+                borderColor: '#2a5298',
+                bgcolor: 'rgba(30,60,114,0.05)'
+              }
+            }}
+          >
+            Probar con materias de ejemplo
+          </Button>
+        )}
 
         <Button
           variant="outlined"

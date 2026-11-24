@@ -160,8 +160,9 @@ function ConfiguracionScreen({ onGenerarClick, totalMateriasSeleccionadas = 6, o
                     Horas Máximas de Estancia
                 </Typography>
                 <FormControl fullWidth variant="outlined">
-                    <InputLabel>Horas máximas diarias</InputLabel>
+                    <InputLabel id="campus-hours-label">Horas máximas diarias</InputLabel>
                     <Select
+                        labelId="campus-hours-label"
                         value={maxHorasEstancia}
                         label="Horas máximas diarias"
                         onChange={(e) => setMaxHorasEstancia(e.target.value)}
@@ -227,24 +228,24 @@ function ConfiguracionScreen({ onGenerarClick, totalMateriasSeleccionadas = 6, o
                                 {restriccionesDias[dia.id].habilitado && (
                                     <AccordionDetails>
                                         <Grid container spacing={2}>
-                                            <Grid item xs={6}>
+                                            <Grid size={{ xs: 6 }}>
                                                 <TextField
                                                     fullWidth
                                                     type="time"
                                                     label="Hora inicio"
                                                     value={restriccionesDias[dia.id].horaInicio}
                                                     onChange={(e) => handleHoraChange(dia.id, 'horaInicio', e.target.value)}
-                                                    InputLabelProps={{ shrink: true }}
+                                                    slotProps={{ inputLabel: { shrink: true } }}
                                                 />
                                             </Grid>
-                                            <Grid item xs={6}>
+                                            <Grid size={{ xs: 6 }}>
                                                 <TextField
                                                     fullWidth
                                                     type="time"
                                                     label="Hora fin"
                                                     value={restriccionesDias[dia.id].horaFin}
                                                     onChange={(e) => handleHoraChange(dia.id, 'horaFin', e.target.value)}
-                                                    InputLabelProps={{ shrink: true }}
+                                                    slotProps={{ inputLabel: { shrink: true } }}
                                                 />
                                             </Grid>
                                         </Grid>
