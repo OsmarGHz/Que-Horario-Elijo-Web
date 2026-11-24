@@ -1,260 +1,219 @@
-import shutil
-import os
+"""API HTTP de ¿Qué Horario Elijo?: extracción de PDF, generación y persistencia opcional."""
 import json
-import pandas as pd
-from fastapi import FastAPI, UploadFile, File, Body
+import math
+import os
+from pathlib import Path
+import tempfile
+
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from typing import List, Dict, Any
-from dotenv import load_dotenv
-from supabase import create_client, Client
-from datetime import datetime, timezone
+from fastapi.responses import JSONResponse
+import pandas as pd
+from pydantic import ValidationError
+import pymupdf
 
-# Cargar variables de entorno
-load_dotenv()
+if __package__:
+    from .extraer_pdf import procesar_pdf
+    from .generar_horarios import generar_combinaciones
+    from .schemas import Materia, SolicitudCompartir, SolicitudHorarios
+    from . import storage
+else:
+    from extraer_pdf import procesar_pdf
+    from generar_horarios import generar_combinaciones
+    from schemas import Materia, SolicitudCompartir, SolicitudHorarios
+    import storage
 
-# Importamos la función que acabamos de preparar
-from extraer_pdf import procesar_pdf
-from generar_horarios import generar_combinaciones
+MAX_PDF_BYTES = 4 * 1024 * 1024
+MAX_PAGES = 40
+MAX_CATALOGO = 500
+MAX_CANDIDATES = 100_000
+MAX_RESULTADOS = 5_000
 
-app = FastAPI()
+EXAMPLE_PATH = Path(__file__).resolve().parent / 'examples' / 'materias.json'
 
-# Variable global para guardar el DataFrame completo (con columnas privadas)
-df_materias_completo = None
+DEFAULT_CORS_ORIGINS = [
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    'https://osmarghz.github.io',
+]
 
-# Inicializar cliente de Supabase
-SUPABASE_URL = os.getenv("SUPABASE_URL")
-SUPABASE_SERVICE_KEY = os.getenv("SUPABASE_SERVICE_KEY")
 
-if not SUPABASE_URL or not SUPABASE_SERVICE_KEY:
-    raise ValueError("-----Error: SUPABASE_URL y SUPABASE_SERVICE_KEY deben estar configuradas en .env-----")
+def _cargar_origenes_cors():
+    raw = os.getenv('CORS_ORIGINS', '').strip()
+    if not raw:
+        return DEFAULT_CORS_ORIGINS
+    return [origen.strip() for origen in raw.split(',') if origen.strip()]
 
-supabase: Client = create_client(SUPABASE_URL, SUPABASE_SERVICE_KEY)
 
-# Función para obtener el contador actual de Supabase
-def obtener_contador():
-    try:
-        response = supabase.table('export_stats').select('export_counter').eq('id', 1).execute()
-        if response.data and len(response.data) > 0:
-            return response.data[0]['export_counter']
-        return 0
-    except Exception as e:
-        print(f"Error obteniendo contador: {e}")
-        return 0
+app = FastAPI(title='¿Qué Horario Elijo? API', version='1.2.0')
 
-# Función para incrementar el contador en Supabase
-def incrementar_contador():
-    try:
-        # Obtener valor actual
-        contador_actual = obtener_contador()
-        nuevo_contador = contador_actual + 1
-        
-        # Actualizar en la base de datos
-        supabase.table('export_stats').update({
-            'export_counter': nuevo_contador
-        }).eq('id', 1).execute()
-        
-        return nuevo_contador
-    except Exception as e:
-        print(f"Error incrementando contador: {e}")
-        return None
-
-# Permisos para que React hable con Python
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "https://osmarghz.github.io"
-    ], 
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=_cargar_origenes_cors(),
+    allow_credentials=False,
+    allow_methods=['GET', 'POST', 'OPTIONS'],
+    allow_headers=['Content-Type'],
 )
 
-@app.post("/upload-pdf/")
-async def upload_pdf(file: UploadFile = File(...)):
-    global df_materias_completo
-    temp_filename = f"temp_{file.filename}"
-    
-    try:
-        # 1. Guardar el PDF temporalmente
-        with open(temp_filename, "wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
 
-        # 2. Llamar a TU función (la que usa pymupdf y pandas)
-        # Esto nos devuelve el DataFrame directamente
-        df_resultados = procesar_pdf(temp_filename)
-        
-        # 3. Verificar si es un DataFrame real
-        if df_resultados is None or df_resultados.empty:
-             return {"status": "error", "message": "No se encontraron materias"}
+def _respuesta_error(status_code, mensaje):
+    """Formato uniforme de error compatible con el frontend (`message`) y FastAPI (`detail`)."""
+    return JSONResponse(
+        status_code=status_code,
+        content={'status': 'error', 'message': mensaje, 'detail': mensaje},
+    )
 
-        # 4. Guardar el DataFrame completo globalmente (con columnas privadas)
-        df_materias_completo = df_resultados.copy()
-        
-        # 5. Filtrar columnas que empiezan con _ (columnas internas)
-        columnas_frontend = [col for col in df_resultados.columns if not col.startswith('_')]
-        df_frontend = df_resultados[columnas_frontend]
-        
-        # 6. Convertir Pandas a JSON
-        # orient="records" lo convierte en: [{"Materia": "X"}, {"Materia": "Y"}]
-        datos_json = df_frontend.to_dict(orient="records")
-        
-        return {
-            "status": "success",
-            "data": datos_json,
-            "total": len(datos_json)
-        }
 
-    except Exception as e:
-        return {"status": "error", "message": str(e)}
+@app.exception_handler(HTTPException)
+def http_exception_handler(_request, exc):
+    mensaje = exc.detail if isinstance(exc.detail, str) else 'Ocurrió un error al procesar la solicitud.'
+    return _respuesta_error(exc.status_code, mensaje)
 
-    finally:
-        # 7. Limpieza
-        if os.path.exists(temp_filename):
-            os.remove(temp_filename)
 
-@app.post("/generar-horarios/")
-async def generar_horarios_endpoint(payload: Dict[str, Any] = Body(...)):
-    """
-    Recibe las materias completas, los NRCs seleccionados y la configuración,
-    y devuelve combinaciones válidas.
-    
-    payload: {
-        "materias": [lista completa de materias con bloques],
-        "nrcs": ["12345", "67890", ...],
-        "config": { ... }
-    }
-    """
-    global df_materias_completo
-    
-    try:
-        # Intentar obtener materias del payload primero
-        materias_data = payload.get("materias")
-        nrcs_seleccionados = payload.get("nrcs", [])
-        config = payload.get("config", {})
-        
-        # Si vienen materias en el payload, usarlas (mejor para producción sin estado)
-        if materias_data:
-            df_materias = pd.DataFrame(materias_data)
-        # Fallback: usar las materias en memoria (para compatibilidad local)
-        elif df_materias_completo is not None and not df_materias_completo.empty:
-            df_materias = df_materias_completo
-        else:
-            return {"status": "error", "message": "No hay materias cargadas. Sube un PDF primero."}
-        
-        if not nrcs_seleccionados:
-            return {"status": "error", "message": "No se seleccionaron materias"}
-        
-        # Generar combinaciones
-        combinaciones = generar_combinaciones(df_materias, nrcs_seleccionados, config)
-        
-        if not combinaciones:
-            return {
-                "status": "warning",
-                "message": "No se encontraron combinaciones válidas con las restricciones dadas",
-                "data": []
-            }
-        
-        return {
-            "status": "success",
-            "data": combinaciones,
-            "total": len(combinaciones)
-        }
-    
-    except Exception as e:
-        return {"status": "error", "message": f"Error generando horarios: {str(e)}"}
+@app.exception_handler(RequestValidationError)
+def validation_exception_handler(_request, exc):
+    # Devuelve un mensaje corto en lugar de reflejar toda la solicitud de entrada.
+    error = exc.errors()[0]
+    mensaje = str(error.get('msg', 'Solicitud inválida.')).removeprefix('Value error, ')
+    campo = '.'.join(str(p) for p in error.get('loc', ()) if p != 'body')
+    detalle = f'{mensaje} (campo: {campo})' if campo and error.get('type') != 'value_error' else mensaje
+    return _respuesta_error(422, detalle)
 
-@app.get("/stats/exports")
-async def get_export_stats():
-    """
-    Retorna el contador global de horarios exportados desde Supabase.
-    """
-    contador = obtener_contador()
+
+@app.get('/health')
+def health():
     return {
-        "status": "success",
-        "total_exports": contador
+        'status': 'ok',
+        'version': app.version,
+        'storage': 'supabase' if storage.esta_configurado() else 'disabled',
     }
 
-@app.post("/stats/increment-export")
-async def increment_export():
-    """
-    Incrementa el contador de exportaciones en Supabase.
-    """
-    nuevo_contador = incrementar_contador()
-    if nuevo_contador is not None:
+
+@app.get('/example')
+def example():
+    """Devuelve el catálogo ficticio de ejemplo para probar la app sin un PDF real."""
+    if not EXAMPLE_PATH.exists():
+        raise HTTPException(404, 'No se encontró el catálogo de ejemplo.')
+    return {'status': 'success', 'data': json.loads(EXAMPLE_PATH.read_text(encoding='utf-8'))}
+
+
+@app.post('/upload-pdf/')
+def upload_pdf(file: UploadFile = File(...)):
+    data = file.file.read(MAX_PDF_BYTES + 1)
+    if len(data) > MAX_PDF_BYTES:
+        raise HTTPException(413, 'El PDF debe pesar como máximo 4 MB.')
+    if not data.startswith(b'%PDF-'):
+        raise HTTPException(422, 'El archivo no es un PDF válido.')
+
+    try:
+        with pymupdf.open(stream=data, filetype='pdf') as pdf:
+            if pdf.needs_pass or len(pdf) > MAX_PAGES:
+                raise ValueError('Usa un PDF sin contraseña y de hasta 40 páginas.')
+
+        # Directorio temporal con nombre aleatorio; se ignora el nombre enviado por el cliente.
+        with tempfile.TemporaryDirectory(prefix='qhe-') as folder:
+            pdf_path = Path(folder) / 'schedule.pdf'
+            pdf_path.write_bytes(data)
+            frame = procesar_pdf(str(pdf_path))
+
+        if frame.empty:
+            raise ValueError('No se encontraron materias. Usa el PDF de ejemplo o un formato compatible de FCC BUAP.')
+        if len(frame) > MAX_CATALOGO:
+            raise ValueError(f'El catálogo admite hasta {MAX_CATALOGO} secciones.')
+
+        rows = []
+        omitidas = frame.attrs.get('filas_omitidas', 0)
+        for row in frame.to_dict(orient='records'):
+            try:
+                rows.append(Materia.model_validate(row).model_dump())
+            except ValidationError:
+                omitidas += 1
+
+        if not rows:
+            raise ValueError('Ninguna fila del PDF tiene un formato válido.')
+    except (ValueError, RuntimeError) as exc:
+        raise HTTPException(422, 'No se pudo leer el catálogo de horarios. ' + str(exc)) from None
+
+    return {'status': 'success', 'data': rows, 'total': len(rows), 'omitidas': omitidas}
+
+
+@app.post('/generar-horarios/')
+def generar_horarios(payload: SolicitudHorarios):
+    n = len(payload.nrcs)
+    config = payload.config.model_dump()
+    candidates = sum(
+        math.comb(n, k)
+        for k in range(config['minMaterias'], min(n, config['maxMaterias']) + 1)
+    )
+    if candidates > MAX_CANDIDATES:
+        raise HTTPException(
+            422,
+            'La selección genera demasiadas combinaciones. Reduce las secciones o el rango de materias.',
+        )
+
+    try:
+        frame = pd.DataFrame([m.model_dump() for m in payload.materias])
+        combinaciones = generar_combinaciones(frame, payload.nrcs, config, max_resultados=MAX_RESULTADOS)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+
+    if not combinaciones:
         return {
-            "status": "success",
-            "total_exports": nuevo_contador
-        }
-    else:
-        return {
-            "status": "error",
-            "message": "Error incrementando contador",
-            "total_exports": obtener_contador()
+            'status': 'warning',
+            'message': 'No se encontraron combinaciones válidas con las restricciones dadas.',
+            'data': [],
+            'total': 0,
         }
 
-@app.post("/share-schedule")
-async def share_schedule(payload: Dict[str, Any] = Body(...)):
-    """
-    Guarda un calendario en Supabase y retorna un ID único para compartir.
-    
-    payload: {
-        "schedule_data": { ... datos del calendario ... }
+    return {'status': 'success', 'data': combinaciones, 'total': len(combinaciones)}
+
+
+@app.get('/stats/exports')
+def get_export_stats():
+    return {
+        'status': 'success',
+        'total_exports': storage.obtener_contador(),
+        'enabled': storage.esta_configurado(),
     }
-    """
-    try:
-        schedule_data = payload.get("schedule_data")
-        
-        if not schedule_data:
-            return {"status": "error", "message": "No se proporcionaron datos del calendario"}
-        
-        # Insertar en Supabase
-        response = supabase.table('shared_schedules').insert({
-            'schedule_data': schedule_data
-        }).execute()
-        
-        if response.data and len(response.data) > 0:
-            share_id = response.data[0]['id']
-            return {
-                "status": "success",
-                "share_id": share_id
-            }
-        else:
-            return {"status": "error", "message": "Error guardando calendario"}
-            
-    except Exception as e:
-        print(f"Error compartiendo calendario: {e}")
-        return {"status": "error", "message": f"Error: {str(e)}"}
 
-@app.get("/shared-schedule/{share_id}")
-async def get_shared_schedule(share_id: str):
-    """
-    Obtiene un calendario compartido por su ID.
-    Verifica que no haya expirado (6 meses).
-    """
+
+@app.post('/stats/increment-export')
+def increment_export():
+    if not storage.esta_configurado():
+        return {'status': 'success', 'total_exports': 0, 'enabled': False}
+
+    nuevo_contador = storage.incrementar_contador()
+    if nuevo_contador is None:
+        raise HTTPException(503, 'No se pudo actualizar el contador de exportaciones.')
+    return {'status': 'success', 'total_exports': nuevo_contador, 'enabled': True}
+
+
+@app.post('/share-schedule')
+def share_schedule(payload: SolicitudCompartir):
     try:
-        # Consultar calendario
-        response = supabase.table('shared_schedules').select('*').eq('id', share_id).execute()
-        
-        if not response.data or len(response.data) == 0:
-            return {"status": "error", "message": "Calendario no encontrado"}
-        
-        schedule = response.data[0]
-        
-        # Verificar expiración
-        expires_at = datetime.fromisoformat(schedule['expires_at'].replace('Z', '+00:00'))
-        now = datetime.now(timezone.utc)
-        
-        if now > expires_at:
-            return {"status": "error", "message": "Este link ha expirado"}
-        
-        return {
-            "status": "success",
-            "schedule_data": schedule['schedule_data'],
-            "created_at": schedule['created_at'],
-            "expires_at": schedule['expires_at']
-        }
-        
-    except Exception as e:
-        print(f"Error obteniendo calendario compartido: {e}")
-        return {"status": "error", "message": f"Error: {str(e)}"}
+        share_id = storage.guardar_horario_compartido(payload.schedule_data.model_dump(exclude_none=True))
+    except storage.StorageUnavailableError as exc:
+        raise HTTPException(503, str(exc)) from None
+    except storage.StorageError as exc:
+        raise HTTPException(502, str(exc)) from None
+
+    return {'status': 'success', 'share_id': share_id}
+
+
+@app.get('/shared-schedule/{share_id}')
+def get_shared_schedule(share_id: str):
+    try:
+        registro = storage.obtener_horario_compartido(share_id)
+    except storage.InvalidShareIdError as exc:
+        raise HTTPException(400, str(exc)) from None
+    except storage.ShareNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from None
+    except storage.ShareExpiredError as exc:
+        raise HTTPException(410, str(exc)) from None
+    except storage.StorageUnavailableError as exc:
+        raise HTTPException(503, str(exc)) from None
+    except storage.StorageError as exc:
+        raise HTTPException(502, str(exc)) from None
+
+    return {'status': 'success', **registro}

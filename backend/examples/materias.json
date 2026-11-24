@@ -1,0 +1,66 @@
+[
+  {
+    "nrc": "10001",
+    "materia": "ALGORITMOS",
+    "profesor": "ANA LOPEZ",
+    "seccion": "001",
+    "horario": "LJ 09:00-10:00 | A101",
+    "aclaraciones": "-"
+  },
+  {
+    "nrc": "10002",
+    "materia": "ALGORITMOS",
+    "profesor": "ANA LOPEZ",
+    "seccion": "001",
+    "horario": "AV 11:00-12:00 | A101",
+    "aclaraciones": "-"
+  },
+  {
+    "nrc": "10003",
+    "materia": "ESTRUCTURAS",
+    "profesor": "LUIS PEREZ",
+    "seccion": "001",
+    "horario": "LJ 09:00-10:00 | B202",
+    "aclaraciones": "-"
+  },
+  {
+    "nrc": "10004",
+    "materia": "ESTRUCTURAS",
+    "profesor": "LUIS PEREZ",
+    "seccion": "001",
+    "horario": "LJ 10:00-11:00 | B202",
+    "aclaraciones": "-"
+  },
+  {
+    "nrc": "10005",
+    "materia": "SISTEMAS",
+    "profesor": "ELENA RUIZ",
+    "seccion": "001",
+    "horario": "AV 09:00-10:00 | C303",
+    "aclaraciones": "-"
+  },
+  {
+    "nrc": "10006",
+    "materia": "REDES",
+    "profesor": "MARIO DIAZ",
+    "seccion": "001",
+    "horario": "M 10:00-11:30 | D404",
+    "aclaraciones": "-"
+  },
+  {
+    "nrc": "10007",
+    "materia": "REDES",
+    "profesor": "MARIO DIAZ",
+    "seccion": "001",
+    "horario": "M 13:00-14:30 | D404",
+    "aclaraciones": "-"
+  },
+  {
+    "nrc": "10008",
+    "materia": "BASES DE DATOS",
+    "profesor": "SARA VEGA",
+    "seccion": "001",
+    "horario": "L 11:00-12:00 | E505",
+    "aclaraciones": "-"
+  }
+]

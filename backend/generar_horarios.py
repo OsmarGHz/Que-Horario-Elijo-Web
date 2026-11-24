@@ -1,191 +1,166 @@
-import pandas as pd
+"""Motor de generación y filtrado de combinaciones de horarios sin conflictos."""
+from datetime import datetime
 from itertools import combinations
-from datetime import datetime, timedelta
+import logging
+
+logger = logging.getLogger(__name__)
+
+DIAS = set('LAMJVSD')
+
+
+def normalizar_materia(nombre):
+    """Clave para comparar materias ignorando mayúsculas y espacios repetidos."""
+    return ' '.join(nombre.split()).upper()
+
 
 def parsear_horario(horario_str):
     """
-    Convierte string de horario a lista de bloques.
-    Entrada: "L 09:00-10:59 | 1CCO2/208\nJ 09:00-10:59 | 1CCO4/401"
-    Salida: [{'dia': 'L', 'inicio': '09:00', 'fin': '10:59', 'salon': '1CCO2/208'}, ...]
+    Convierte un texto de horario en una lista de bloques por día.
+
+    Entrada: "LJ 09:00-10:59 | 1CCO2/208"
+    Salida: [
+        {'dia': 'L', 'inicio': '09:00', 'fin': '10:59', 'salon': '1CCO2/208'},
+        {'dia': 'J', 'inicio': '09:00', 'fin': '10:59', 'salon': '1CCO2/208'},
+    ]
     """
     bloques = []
-    lineas = horario_str.strip().split('\n')
-    
-    for linea in lineas:
-        if '|' not in linea:
-            continue
-        
-        partes = linea.split('|')
-        horario_parte = partes[0].strip()
-        salon = partes[1].strip() if len(partes) > 1 else ''
-        
-        # Parsear: "L 09:00-10:59"
-        tokens = horario_parte.split()
-        if len(tokens) >= 2:
-            dia = tokens[0]
-            rango = tokens[1]
+    for linea in horario_str.strip().splitlines():
+        try:
+            horario, salon = linea.split('|', 1)
+            dias, rango = horario.split()
             inicio, fin = rango.split('-')
-            
-            bloques.append({
-                'dia': dia,
-                'inicio': inicio,
-                'fin': fin,
-                'salon': salon
-            })
-    
+            t_inicio = datetime.strptime(inicio, '%H:%M')
+            t_fin = datetime.strptime(fin, '%H:%M')
+            if (
+                not dias
+                or not set(dias) <= DIAS
+                or len(set(dias)) != len(dias)
+                or t_inicio >= t_fin
+                or not salon.strip()
+                or t_inicio.strftime('%H:%M') != inicio
+                or t_fin.strftime('%H:%M') != fin
+            ):
+                raise ValueError
+        except (ValueError, TypeError):
+            raise ValueError('Horario inválido. Usa días L/A/M/J/V/S/D y HH:MM-HH:MM | salón.') from None
+
+        # Los PDFs pueden agrupar varios días (por ejemplo "LJ"). Cada día es un bloque.
+        for dia in dias:
+            bloques.append({'dia': dia, 'inicio': inicio, 'fin': fin, 'salon': salon.strip()})
+
+    if not bloques:
+        raise ValueError('Cada materia debe tener al menos un bloque horario.')
     return bloques
 
+
 def hay_conflicto(bloques1, bloques2):
-    """
-    Verifica si dos conjuntos de bloques tienen conflicto de horario.
-    """
+    """Devuelve True si dos conjuntos de bloques se empalman en algún día (intervalo [inicio, fin))."""
     for b1 in bloques1:
         for b2 in bloques2:
-            if b1['dia'] == b2['dia']:
-                # Comparar horas
-                inicio1 = datetime.strptime(b1['inicio'], '%H:%M')
-                fin1 = datetime.strptime(b1['fin'], '%H:%M')
-                inicio2 = datetime.strptime(b2['inicio'], '%H:%M')
-                fin2 = datetime.strptime(b2['fin'], '%H:%M')
-                
-                # Hay conflicto si se solapan
-                if not (fin1 <= inicio2 or fin2 <= inicio1):
-                    return True
-    
+            if b1['dia'] != b2['dia']:
+                continue
+            inicio1 = datetime.strptime(b1['inicio'], '%H:%M')
+            fin1 = datetime.strptime(b1['fin'], '%H:%M')
+            inicio2 = datetime.strptime(b2['inicio'], '%H:%M')
+            fin2 = datetime.strptime(b2['fin'], '%H:%M')
+            if not (fin1 <= inicio2 or fin2 <= inicio1):
+                return True
     return False
 
+
 def cumple_restricciones_dia(bloques, restricciones):
-    """
-    Verifica si los bloques cumplen las restricciones de días y horas.
-    restricciones: { 'L': { 'habilitado': True, 'horaInicio': '07:00', 'horaFin': '22:00' }, ... }
-    """
+    """Comprueba que todos los bloques caigan en días habilitados y dentro del rango de horas."""
     if not restricciones:
         return True
-    
+
     for bloque in bloques:
         dia = bloque['dia']
-        
-        # Verificar si el día está habilitado
-        if dia not in restricciones or not restricciones[dia]['habilitado']:
+        regla = restricciones.get(dia)
+        if not regla or not regla['habilitado']:
             return False
-        
-        # Verificar si la hora está dentro del rango permitido
+
         inicio_bloque = datetime.strptime(bloque['inicio'], '%H:%M')
         fin_bloque = datetime.strptime(bloque['fin'], '%H:%M')
-        
-        hora_min = datetime.strptime(restricciones[dia]['horaInicio'], '%H:%M')
-        hora_max = datetime.strptime(restricciones[dia]['horaFin'], '%H:%M')
-        
+        hora_min = datetime.strptime(regla['horaInicio'], '%H:%M')
+        hora_max = datetime.strptime(regla['horaFin'], '%H:%M')
+
         if inicio_bloque < hora_min or fin_bloque > hora_max:
             return False
-    
+
     return True
 
+
 def calcular_horas_estancia_dia(bloques, dia):
-    """
-    Calcula las horas de estancia en un día específico.
-    Retorna la diferencia entre la primera clase y la última.
-    """
+    """Calcula las horas entre la primera y la última clase de un día (incluyendo huecos)."""
     bloques_dia = [b for b in bloques if b['dia'] == dia]
     if not bloques_dia:
         return 0
-    
-    inicios = [datetime.strptime(b['inicio'], '%H:%M') for b in bloques_dia]
-    fines = [datetime.strptime(b['fin'], '%H:%M') for b in bloques_dia]
-    
-    primera_clase = min(inicios)
-    ultima_clase = max(fines)
-    
-    estancia = (ultima_clase - primera_clase).total_seconds() / 3600
-    return estancia
 
-def generar_combinaciones(df_materias, nrcs_seleccionados, config):
+    primera_clase = min(datetime.strptime(b['inicio'], '%H:%M') for b in bloques_dia)
+    ultima_clase = max(datetime.strptime(b['fin'], '%H:%M') for b in bloques_dia)
+    return (ultima_clase - primera_clase).total_seconds() / 3600
+
+
+def _combinacion_valida(combo, config):
+    """Verifica que una combinación no repita materia, cumpla restricciones, no choque ni exceda estancia."""
+    nombres = [normalizar_materia(m.materia) for m in combo]
+    if len(nombres) != len(set(nombres)):
+        return False
+
+    restricciones = config.get('restricciones')
+    todos_bloques = []
+
+    for i, materia in enumerate(combo):
+        bloques_materia = materia.bloques
+        if not cumple_restricciones_dia(bloques_materia, restricciones):
+            return False
+        for j in range(i + 1, len(combo)):
+            if hay_conflicto(bloques_materia, combo[j].bloques):
+                return False
+        todos_bloques.extend(bloques_materia)
+
+    max_estancia = config.get('maxHorasEstancia', 24)
+    dias_unicos = {b['dia'] for b in todos_bloques}
+    for dia in dias_unicos:
+        if calcular_horas_estancia_dia(todos_bloques, dia) > max_estancia:
+            return False
+
+    return True
+
+
+def generar_combinaciones(df_materias, nrcs_seleccionados, config, max_resultados=5000):
     """
-    Genera todas las combinaciones válidas de horarios.
-    
-    Args:
-        df_materias: DataFrame con todas las materias (incluye columnas privadas _dias, _horas_inicio, etc.)
-        nrcs_seleccionados: Lista de NRCs seleccionados por el usuario
-        config: {
-            'minMaterias': int,
-            'maxMaterias': int,
-            'maxHorasEstancia': int,
-            'restricciones': dict o None
-        }
-    
-    Returns:
-        Lista de combinaciones válidas, cada una es lista de diccionarios de materias
+    Enumera combinaciones de las secciones seleccionadas y filtra las válidas.
+
+    Lanza ValueError si se supera `max_resultados` para evitar truncar en silencio.
     """
-    # Filtrar solo las materias seleccionadas
     df_filtrado = df_materias[df_materias['nrc'].isin(nrcs_seleccionados)].copy()
-    
     if df_filtrado.empty:
         return []
-    
-    # Parsear todos los horarios
+
     df_filtrado['bloques'] = df_filtrado['horario'].apply(parsear_horario)
-    
     combinaciones_validas = []
-    
-    # Generar combinaciones de diferentes tamaños
+
     for num_materias in range(config['minMaterias'], config['maxMaterias'] + 1):
         if num_materias > len(df_filtrado):
             continue
-        
+
         for combo in combinations(df_filtrado.itertuples(index=False), num_materias):
-            # Verificar que no haya materias duplicadas (misma materia, diferente sección)
-            nombres_materias = [materia.materia for materia in combo]
-            if len(nombres_materias) != len(set(nombres_materias)):
-                # Hay materias duplicadas, saltar esta combinación
+            if not _combinacion_valida(combo, config):
                 continue
-            
-            # Verificar conflictos entre materias
-            valida = True
-            todos_bloques = []
-            
-            for i, materia in enumerate(combo):
-                bloques_materia = materia.bloques
-                todos_bloques.extend(bloques_materia)
-                
-                # Verificar restricciones de día/hora
-                if not cumple_restricciones_dia(bloques_materia, config.get('restricciones')):
-                    valida = False
-                    break
-                
-                # Verificar conflictos con otras materias
-                for j in range(i + 1, len(combo)):
-                    if hay_conflicto(bloques_materia, combo[j].bloques):
-                        valida = False
-                        break
-                
-                if not valida:
-                    break
-            
-            if not valida:
-                continue
-            
-            # Verificar horas máximas de estancia por día
-            max_estancia = config.get('maxHorasEstancia', 24)
-            dias_unicos = set(b['dia'] for b in todos_bloques)
-            
-            for dia in dias_unicos:
-                estancia_dia = calcular_horas_estancia_dia(todos_bloques, dia)
-                if estancia_dia > max_estancia:
-                    valida = False
-                    break
-            
-            if valida:
-                # Convertir a formato JSON-serializable
-                combo_dict = []
-                for materia in combo:
-                    combo_dict.append({
-                        'nrc': materia.nrc,
-                        'materia': materia.materia,
-                        'profesor': materia.profesor,
-                        'horario': materia.horario,
-                        'bloques': materia.bloques
-                    })
-                combinaciones_validas.append(combo_dict)
-    
-    print(f"EXITO: Se generaron {len(combinaciones_validas)} combinaciones validas")
+
+            combinaciones_validas.append([
+                {
+                    'nrc': materia.nrc,
+                    'materia': materia.materia,
+                    'profesor': materia.profesor,
+                    'horario': materia.horario,
+                    'bloques': materia.bloques,
+                }
+                for materia in combo
+            ])
+            if len(combinaciones_validas) > max_resultados:
+                raise ValueError('Demasiados horarios. Selecciona menos secciones o ajusta las restricciones.')
+
+    logger.info('Se generaron %d combinaciones válidas.', len(combinaciones_validas))
     return combinaciones_validas
