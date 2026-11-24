@@ -14,6 +14,12 @@ The UI and domain identifiers are in Spanish because the target users are Spanis
 **Live demo:** https://osmarghz.github.io/Que-Horario-Elijo-Web/  
 *(Click **Probar con materias de ejemplo** on the home screen to test the full flow without a BUAP PDF.)*
 
+## Screenshots
+
+| Home | Course selection | Weekly schedule & exports |
+|---|---|---|
+| ![Home screen](docs/screenshots/home.png) | ![Course selection](docs/screenshots/selection.png) | ![Weekly schedule view](docs/screenshots/schedule.png) |
+
 ## Features
 
 1. **Catalog import:** upload an FCC BUAP course schedule PDF (or load the built-in fictional catalog / sample PDF).

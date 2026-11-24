@@ -12,6 +12,12 @@ La hice para estudiantes de la Facultad de Ciencias de la Computación (FCC) de 
 **Demo en vivo:** https://osmarghz.github.io/Que-Horario-Elijo-Web/  
 *(Pulsa **Probar con materias de ejemplo** en la pantalla inicial para probar el flujo completo sin un PDF de la BUAP.)*
 
+## Capturas
+
+| Inicio | Selección de materias | Vista semanal y exportaciones |
+|---|---|---|
+| ![Pantalla de inicio](docs/screenshots/home.png) | ![Selección de materias](docs/screenshots/selection.png) | ![Vista semanal del horario](docs/screenshots/schedule.png) |
+
 ## Qué hace
 
 1. **Importación de catálogo:** sube un PDF con el formato de la FCC BUAP o usa el catálogo / PDF ficticio incluido en el proyecto.
