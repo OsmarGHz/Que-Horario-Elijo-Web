@@ -169,7 +169,7 @@ function App() {
         setSeleccionadosResultados(new Set());
         setTimeout(() => {
           setScreen('resultados');
-        }, 300);
+        }, 500);
       } else {
         setError({
           titulo: 'No se pudo cargar el ejemplo',
