@@ -2,6 +2,20 @@
 
 Aquí iremos documentando las novedades y mejoras del proyecto.
 
+## Versión 1.3.0 - 2026-12-04
+
+### Soporte para el nuevo formato de PDF de FCC BUAP
+- El lector de PDF ahora usa extracción híbrida (por tablas y respaldo por texto), compatible tanto con el formato clásico de 9 columnas (con salón y aclaraciones) como con el nuevo formato de 7 columnas sin columna de salón.
+- Se corrigió el recorte de nombres completos de profesores y el filtrado de encabezados en la última fila de página.
+
+### Salón opcional en horarios y exportaciones
+- Cuando un PDF no incluye columna de salón, los bloques se muestran y validan de forma limpia sin separadores vacíos en resultados, calendario semanal, enlaces compartidos, Excel, JSON y Google Calendar.
+
+### Términos de servicio y licencia
+- Se actualizaron los Términos de Servicio para reflejar la licencia **AGPL-3.0** con enlaces directos al repositorio y documentación de derechos de autor.
+
+---
+
 ## Versión 1.2.0 - 2026-11-24
 
 ### Catálogo y PDF de ejemplo
