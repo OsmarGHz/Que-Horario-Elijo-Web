@@ -84,7 +84,7 @@ function App() {
         dia: b.dia,
         inicio: b.horaInicio,
         fin: b.horaFin,
-        salon: b.salon
+        salon: b.salon || ''
       }))
     }));
 

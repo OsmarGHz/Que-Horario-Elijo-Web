@@ -173,7 +173,7 @@ function HorariosScreen({ combinaciones = [], hideHeader = false, hideShareButto
               nombreDia: NOMBRES_DIAS[bloque.dia],
               inicio: bloque.inicio,
               fin: bloque.fin,
-              salon: bloque.salon
+              salon: bloque.salon || ''
             }))
           }))
         }
@@ -240,7 +240,7 @@ function HorariosScreen({ combinaciones = [], hideHeader = false, hideShareButto
             diaNombre: NOMBRES_DIAS[bloque.dia],
             horaInicio: bloque.inicio,
             horaFin: bloque.fin,
-            salon: bloque.salon
+            salon: bloque.salon || ''
           }))
         }))
       },
@@ -479,7 +479,9 @@ function HorariosScreen({ combinaciones = [], hideHeader = false, hideShareButto
           const duracionHoras = Math.ceil((horaFin * 60 + minFin - horaInicio * 60 - minInicio) / 60);
 
           // Contenido de la celda
-          const texto = `${bloque.materia}\n${bloque.inicio}-${bloque.fin}\n${bloque.salon}`;
+          const texto = bloque.salon
+            ? `${bloque.materia}\n${bloque.inicio}-${bloque.fin}\n${bloque.salon}`
+            : `${bloque.materia}\n${bloque.inicio}-${bloque.fin}`;
           cell.value = texto;
 
           // Usar el color del bloque
@@ -873,9 +875,11 @@ function HorariosScreen({ combinaciones = [], hideHeader = false, hideShareButto
                       <Typography sx={{ fontSize: '0.8rem' }}>
                         {bloqueEnHora.inicio} - {bloqueEnHora.fin}
                       </Typography>
-                      <Typography sx={{ fontSize: '0.75rem', mt: 0.5 }}>
-                        {bloqueEnHora.salon}
-                      </Typography>
+                      {bloqueEnHora.salon && (
+                        <Typography sx={{ fontSize: '0.75rem', mt: 0.5 }}>
+                          {bloqueEnHora.salon}
+                        </Typography>
+                      )}
                     </Paper>
                   );
                 }

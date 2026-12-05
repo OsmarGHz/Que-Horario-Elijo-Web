@@ -17,7 +17,9 @@ def parsear_horario(horario_str):
     """
     Convierte un texto de horario en una lista de bloques por día.
 
-    Entrada: "LJ 09:00-10:59 | 1CCO2/208"
+    Entradas válidas:
+        "LJ 09:00-10:59 | 1CCO2/208"
+        "LJ 09:00-10:59" (cuando el PDF no incluye columna de salón)
     Salida: [
         {'dia': 'L', 'inicio': '09:00', 'fin': '10:59', 'salon': '1CCO2/208'},
         {'dia': 'J', 'inicio': '09:00', 'fin': '10:59', 'salon': '1CCO2/208'},
@@ -26,7 +28,13 @@ def parsear_horario(horario_str):
     bloques = []
     for linea in horario_str.strip().splitlines():
         try:
-            horario, salon = linea.split('|', 1)
+            if '|' in linea:
+                horario, salon = linea.split('|', 1)
+                salon = salon.strip()
+                if not salon:
+                    raise ValueError
+            else:
+                horario, salon = linea, ''
             dias, rango = horario.split()
             inicio, fin = rango.split('-')
             t_inicio = datetime.strptime(inicio, '%H:%M')
@@ -36,17 +44,16 @@ def parsear_horario(horario_str):
                 or not set(dias) <= DIAS
                 or len(set(dias)) != len(dias)
                 or t_inicio >= t_fin
-                or not salon.strip()
                 or t_inicio.strftime('%H:%M') != inicio
                 or t_fin.strftime('%H:%M') != fin
             ):
                 raise ValueError
         except (ValueError, TypeError):
-            raise ValueError('Horario inválido. Usa días L/A/M/J/V/S/D y HH:MM-HH:MM | salón.') from None
+            raise ValueError('Horario inválido. Usa días L/A/M/J/V/S/D y HH:MM-HH:MM (salón opcional tras "|").') from None
 
         # Los PDFs pueden agrupar varios días (por ejemplo "LJ"). Cada día es un bloque.
         for dia in dias:
-            bloques.append({'dia': dia, 'inicio': inicio, 'fin': fin, 'salon': salon.strip()})
+            bloques.append({'dia': dia, 'inicio': inicio, 'fin': fin, 'salon': salon})
 
     if not bloques:
         raise ValueError('Cada materia debe tener al menos un bloque horario.')

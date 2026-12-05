@@ -79,6 +79,21 @@ class SchemaTests(unittest.TestCase):
         payload['materias'][0]['horario'] = 'LJ 09:00-10:00 | A1'
         self.assertEqual('LJ 09:00-10:00 | A1', SolicitudHorarios.model_validate(payload).materias[0].horario)
 
+    def test_horario_and_shared_block_allow_optional_salon(self):
+        payload = self.payload()
+        payload['materias'][0]['horario'] = 'L 07:00-07:59\nMV 07:00-08:59'
+        parsed_req = SolicitudHorarios.model_validate(payload)
+        self.assertEqual('L 07:00-07:59\nMV 07:00-08:59', parsed_req.materias[0].horario)
+
+        share = self.share_payload()
+        share['schedule_data']['horario']['materias'][0]['bloques'][0]['salon'] = ''
+        parsed_share = SolicitudCompartir.model_validate(share)
+        self.assertEqual('', parsed_share.schedule_data.horario.materias[0].bloques[0].salon)
+
+        del share['schedule_data']['horario']['materias'][0]['bloques'][0]['salon']
+        parsed_omitted = SolicitudCompartir.model_validate(share)
+        self.assertEqual('', parsed_omitted.schedule_data.horario.materias[0].bloques[0].salon)
+
     def test_share_schedule_validates_structure_and_strips_extra_fields(self):
         payload = self.share_payload()
         payload['schedule_data']['basura'] = 'x' * 10_000

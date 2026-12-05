@@ -82,7 +82,7 @@ class BloqueCompartido(BaseModel):
     nombreDia: str = Field(default='', max_length=20)
     inicio: str = Field(pattern=HORA_PATTERN)
     fin: str = Field(pattern=HORA_PATTERN)
-    salon: str = Field(min_length=1, max_length=100)
+    salon: str = Field(default='', max_length=100)
 
     @model_validator(mode='after')
     def rango_valido(self):

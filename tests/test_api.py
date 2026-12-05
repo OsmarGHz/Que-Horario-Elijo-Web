@@ -110,6 +110,88 @@ class ApiTests(unittest.TestCase):
         body['nrcs'] = ['10001', '10002']
         self.assertEqual(422, client.post('/generar-horarios/', json=body).status_code)
 
+    def _build_bordered_table_pdf(self, headers, rows, banner_text=None):
+        import pymupdf
+
+        doc = pymupdf.open()
+        page = doc.new_page(width=842, height=595)
+        x0, y0 = 20, 40
+        row_h = 22
+        col_widths = [50, 65, 175, 40, 40, 70, 190]
+        if len(headers) >= 8:
+            col_widths.append(80)
+        if len(headers) >= 9:
+            col_widths.append(90)
+
+        y = y0
+        total_w = sum(col_widths)
+        if banner_text:
+            banner_h = 40
+            page.draw_rect(pymupdf.Rect(x0, y, x0 + total_w, y + banner_h))
+            page.insert_text((x0 + 8, y + 24), banner_text, fontsize=9)
+            y += banner_h
+
+        all_rows = [headers, *rows]
+        for row in all_rows:
+            x = x0
+            for cell, width in zip(row, col_widths):
+                page.draw_rect(pymupdf.Rect(x, y, x + width, y + row_h))
+                if cell:
+                    page.insert_text((x + 3, y + 14), cell, fontsize=7.5)
+                x += width
+            y += row_h
+
+        return doc.tobytes()
+
+    def test_new_7_column_bordered_table_pdf_round_trip(self):
+        pdf_bytes = self._build_bordered_table_pdf(
+            headers=['NRC', 'Clave', 'Materia', 'Secc', 'Dias', 'Hora', 'Profesor'],
+            rows=[
+                ['40807', 'FGUS 006', 'Lengua Extranjera III', '101', 'S', '0700-1059', 'SALAZAR - PEDRAZA MARIA MONTSERRAT'],
+                ['42929', 'CCOS 013', 'Estructuras de Datos', 'OO1', 'L', '0700-0759', 'MELENDEZ - TEODORO AUGUSTO'],
+                ['42929', 'CCOS 013', 'Estructuras de Datos', 'OO1', 'MV', '0700-0859', 'MELENDEZ - TEODORO AUGUSTO'],
+                ['63095', 'ICCS 253', 'Diseno Digital', 'OO4', 'L', '1500-1559', 'CORTEZ - . ERNEST'],
+            ],
+            banner_text='FACULTAD DE CIENCIAS DE LA COMPUTACIÓN - CU SAN MANUEL PRESENCIAL',
+        )
+        response = client.post('/upload-pdf/', files={'file': ('nuevo.pdf', pdf_bytes, 'application/pdf')})
+        self.assertEqual(200, response.status_code, response.text)
+        body = response.json()
+        self.assertEqual(0, body['omitidas'])
+        by_nrc = {row['nrc']: row for row in body['data']}
+        self.assertEqual({'40807', '42929', '63095'}, set(by_nrc))
+        self.assertEqual('SALAZAR - PEDRAZA MARIA MONTSERRAT', by_nrc['40807']['profesor'])
+        self.assertEqual('S 07:00-10:59', by_nrc['40807']['horario'])
+        self.assertEqual('MELENDEZ - TEODORO AUGUSTO', by_nrc['42929']['profesor'])
+        self.assertEqual('L 07:00-07:59\nMV 07:00-08:59', by_nrc['42929']['horario'])
+        self.assertEqual('CORTEZ - . ERNEST', by_nrc['63095']['profesor'])
+
+        gen = client.post('/generar-horarios/', json={
+            'materias': body['data'],
+            'nrcs': ['40807', '42929', '63095'],
+            'config': {'minMaterias': 3, 'maxMaterias': 3, 'maxHorasEstancia': 12},
+        })
+        self.assertEqual(200, gen.status_code, gen.text)
+        self.assertEqual(1, gen.json()['total'])
+        bloques_42929 = next(m['bloques'] for m in gen.json()['data'][0] if m['nrc'] == '42929')
+        self.assertTrue(all(b['salon'] == '' for b in bloques_42929))
+
+    def test_old_9_column_bordered_table_pdf_round_trip(self):
+        pdf_bytes = self._build_bordered_table_pdf(
+            headers=['NRC', 'Clave', 'Materia', 'Secc', 'Días', 'Hora', 'Profesor', 'Salón', 'Aclaraciones'],
+            rows=[
+                ['42929', 'CCOS 013', 'Estructuras de Datos', 'OO1', 'L', '0700-0759', 'MELENDEZ - TEODORO AUGUSTO', '1CCO2/208', 'PRESENCIAL'],
+                ['42929', 'CCOS 013', 'Estructuras de Datos', 'OO1', 'MV', '0700-0859', 'MELENDEZ - TEODORO AUGUSTO', '1CCO2/208', 'PRESENCIAL'],
+            ],
+        )
+        response = client.post('/upload-pdf/', files={'file': ('antiguo.pdf', pdf_bytes, 'application/pdf')})
+        self.assertEqual(200, response.status_code, response.text)
+        rows = response.json()['data']
+        self.assertEqual(1, len(rows))
+        self.assertEqual('MELENDEZ - TEODORO AUGUSTO', rows[0]['profesor'])
+        self.assertEqual('L 07:00-07:59 | 1CCO2/208\nMV 07:00-08:59 | 1CCO2/208', rows[0]['horario'])
+        self.assertEqual('PRESENCIAL', rows[0]['aclaraciones'])
+
     def test_pdf_with_bad_row_keeps_valid_rows_and_reports_skipped(self):
         import pymupdf
 

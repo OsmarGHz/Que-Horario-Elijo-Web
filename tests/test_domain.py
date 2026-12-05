@@ -5,7 +5,11 @@ from pathlib import Path
 
 import pandas as pd
 
-from backend.extraer_pdf import parsear_linea_horario, separar_lineas_por_nrc
+from backend.extraer_pdf import (
+    detectar_tiene_salon_en_texto,
+    parsear_linea_horario,
+    separar_lineas_por_nrc,
+)
 from backend.generar_horarios import (
     calcular_horas_estancia_dia,
     cumple_restricciones_dia,
@@ -34,6 +38,13 @@ class ScheduleTests(unittest.TestCase):
         grouped = parsear_horario('LJ 09:00-10:00 | A1')
         self.assertEqual(['L', 'J'], [b['dia'] for b in grouped])
         self.assertTrue(hay_conflicto(grouped, parsear_horario('J 09:30-10:30 | B2')))
+
+    def test_schedule_without_salon_is_parsed_and_detects_conflicts(self):
+        bloques = parsear_horario('L 07:00-07:59\nMV 07:00-08:59')
+        self.assertEqual(['L', 'M', 'V'], [b['dia'] for b in bloques])
+        self.assertTrue(all(b['salon'] == '' for b in bloques))
+        self.assertTrue(hay_conflicto(bloques, parsear_horario('M 08:00-09:00')))
+        self.assertFalse(hay_conflicto(bloques, parsear_horario('AJ 07:00-08:59')))
 
     def test_adjacent_intervals_are_allowed(self):
         self.assertFalse(hay_conflicto(parsear_horario('L 09:00-10:00 | A'), parsear_horario('L 10:00-11:00 | B')))
@@ -119,6 +130,33 @@ class TextParserTests(unittest.TestCase):
         row = parsear_linea_horario('10001 ICCS 101 ALGORITMOS 001 L 0900-1000 JOSÉ GÜEMES A101 -')
         self.assertEqual('JOSÉ GÜEMES', row['profesor'])
         self.assertEqual('A101', row['salon'])
+
+    def test_new_format_row_without_salon_keeps_full_professor_name(self):
+        row = parsear_linea_horario(
+            '40807 FGUS 006 Lengua Extranjera III 101 S 0700-1059 SALAZAR - PEDRAZA MARIA MONTSERRAT'
+        )
+        self.assertEqual('SALAZAR - PEDRAZA MARIA MONTSERRAT', row['profesor'])
+        self.assertEqual('', row['salon'])
+        self.assertEqual('', row['aclaraciones'])
+
+        dot_row = parsear_linea_horario('63095 ICCS 253 Diseno Digital OO4 L 1500-1559 CORTEZ - . ERNEST')
+        self.assertEqual('CORTEZ - . ERNEST', dot_row['profesor'])
+        self.assertEqual('', dot_row['salon'])
+
+    def test_old_format_row_without_aclaraciones_keeps_salon(self):
+        row = parsear_linea_horario(
+            '42929 CCOS 013 Estructuras de Datos OO1 L 0700-0759 MELENDEZ - TEODORO AUGUSTO 1CCO2/208'
+        )
+        self.assertEqual('MELENDEZ - TEODORO AUGUSTO', row['profesor'])
+        self.assertEqual('1CCO2/208', row['salon'])
+        self.assertEqual('', row['aclaraciones'])
+
+    def test_header_detection_distinguishes_old_and_new_text_formats(self):
+        self.assertFalse(detectar_tiene_salon_en_texto('NRC Clave Materia Secc Dias Hora Profesor\n42929 ...'))
+        self.assertTrue(
+            detectar_tiene_salon_en_texto('NRC Clave Materia Secc Días Hora Profesor Salón Aclaraciones\n42929 ...')
+        )
+        self.assertIsNone(detectar_tiene_salon_en_texto('42929 CCOS 013 Estructuras de Datos ...'))
 
     def test_joined_rows_are_separated_by_nrc(self):
         text = (

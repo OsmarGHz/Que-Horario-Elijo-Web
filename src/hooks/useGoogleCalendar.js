@@ -222,7 +222,7 @@ export const useGoogleCalendar = () => {
 
           const event = {
             summary: materia.materia,
-            location: bloque.salon,
+            ...(bloque.salon ? { location: bloque.salon } : {}),
             description: `Profesor: ${materia.profesor}\nNRC: ${materia.nrc}`,
             start: {
               dateTime: `${fechaPrimerEvento}T${bloque.inicio}:00`,

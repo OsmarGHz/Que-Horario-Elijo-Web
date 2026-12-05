@@ -1,4 +1,4 @@
-import { Box, Typography } from '@mui/material';
+import { Box, Link, Typography } from '@mui/material';
 import NavigationButtons from '../components/NavigationButtons';
 
 function TermsOfServiceScreen({ onVolverInicio }) {
@@ -28,7 +28,7 @@ function TermsOfServiceScreen({ onVolverInicio }) {
       </Typography>
 
       <Typography variant="caption" color="text.secondary" paragraph sx={{ mb: 3 }}>
-        Última actualización: 25 de noviembre de 2025
+        Última actualización: 4 de diciembre de 2026
       </Typography>
 
       <Typography variant="h6" gutterBottom sx={{ mt: 4, fontWeight: 'bold' }}>
@@ -55,11 +55,11 @@ function TermsOfServiceScreen({ onVolverInicio }) {
         3. Uso aceptable
       </Typography>
       <Typography paragraph>
-        Te comprometes a:
+        Al utilizar esta instancia web pública te comprometes a (sin limitar los derechos que la licencia AGPL-3.0 otorga sobre el código fuente):
       </Typography>
       <Typography component="ul" sx={{ pl: 3 }}>
-        <li>Usar la aplicación solo para fines académicos personales</li>
-        <li>No intentar vulnerar la seguridad de la aplicación</li>
+        <li>Usar el servicio alojado solo para fines académicos personales</li>
+        <li>No intentar vulnerar la seguridad o disponibilidad de la aplicación</li>
         <li>No usar la aplicación para actividades ilegales</li>
       </Typography>
 
@@ -88,10 +88,49 @@ function TermsOfServiceScreen({ onVolverInicio }) {
       </Typography>
 
       <Typography variant="h6" gutterBottom sx={{ mt: 3, fontWeight: 'bold' }}>
-        6. Propiedad intelectual
+        6. Propiedad intelectual y licencia
       </Typography>
       <Typography paragraph>
-        Este proyecto es de código abierto. El código fuente está disponible en GitHub bajo licencia MIT.
+        Este proyecto es software libre de código abierto desarrollado por{' '}
+        <strong>Osmar Javier Hernandez Prado</strong> y distribuido bajo la licencia{' '}
+        <strong>GNU Affero General Public License v3.0 (AGPL-3.0)</strong>. El código fuente está
+        disponible en{' '}
+        <Link
+          href="https://github.com/OsmarGHz/Que-Horario-Elijo-Web"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          GitHub
+        </Link>{' '}
+        y el texto completo en el archivo{' '}
+        <Link
+          href="https://github.com/OsmarGHz/Que-Horario-Elijo-Web/blob/main/LICENSE"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          LICENSE
+        </Link>
+        .
+      </Typography>
+      <Typography component="ul" sx={{ pl: 3 }}>
+        <li>Puedes usar, estudiar, modificar y redistribuir el código conforme a los términos de la AGPL-3.0.</li>
+        <li>
+          Si modificas el software y lo redistribuyes o lo operas como servicio web, debes conservar
+          los avisos de autoría y licencia y poner a disposición pública el código fuente de tus
+          modificaciones bajo la misma licencia AGPL-3.0.
+        </li>
+        <li>
+          Para uso comercial en despliegues privados o propietarios sin las obligaciones de copyleft
+          de la AGPL-3.0, existen opciones de licenciamiento alternativo (consulta{' '}
+          <Link
+            href="https://github.com/OsmarGHz/Que-Horario-Elijo-Web/blob/main/COPYRIGHT.md"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            COPYRIGHT.md
+          </Link>{' '}
+          o escribe al correo de contacto).
+        </li>
       </Typography>
 
       <Typography variant="h6" gutterBottom sx={{ mt: 3, fontWeight: 'bold' }}>
