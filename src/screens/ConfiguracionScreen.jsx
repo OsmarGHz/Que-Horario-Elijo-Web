@@ -50,15 +50,25 @@ function ConfiguracionScreen({ onGenerarClick, totalMateriasSeleccionadas = 6, o
             return acc;
         }, {})
     );
+    const [diasExpandidos, setDiasExpandidos] = useState({});
 
     const handleDiaToggle = (diaId) => {
+        const nuevoHabilitado = !restriccionesDias[diaId].habilitado;
         setRestriccionesDias(prev => ({
             ...prev,
             [diaId]: {
                 ...prev[diaId],
-                habilitado: !prev[diaId].habilitado
+                habilitado: nuevoHabilitado
             }
         }));
+        if (!nuevoHabilitado) {
+            setDiasExpandidos(prev => ({ ...prev, [diaId]: false }));
+        }
+    };
+
+    const handleAccordionChange = (diaId) => (_event, isExpanded) => {
+        if (!restriccionesDias[diaId].habilitado) return;
+        setDiasExpandidos(prev => ({ ...prev, [diaId]: isExpanded }));
     };
 
     const handleHoraChange = (diaId, tipo, valor) => {
@@ -202,30 +212,48 @@ function ConfiguracionScreen({ onGenerarClick, totalMateriasSeleccionadas = 6, o
                             Selecciona los días y horarios en los que puedes tomar clases:
                         </Typography>
 
-                        {diasSemana.map(dia => (
+                        {diasSemana.map(dia => {
+                            const diaHabilitado = restriccionesDias[dia.id].habilitado;
+                            return (
                             <Accordion
                                 key={dia.id}
-                                disabled={!restriccionesDias[dia.id].habilitado}
+                                expanded={diaHabilitado && Boolean(diasExpandidos[dia.id])}
+                                onChange={handleAccordionChange(dia.id)}
                                 sx={{
-                                    bgcolor: restriccionesDias[dia.id].habilitado ? 'rgba(255,255,255,0.7)' : 'rgba(200,200,200,0.3)',
+                                    bgcolor: diaHabilitado ? 'rgba(255,255,255,0.7)' : 'rgba(200,200,200,0.3)',
                                     mb: 1
                                 }}
                             >
-                                <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                                <AccordionSummary
+                                    expandIcon={
+                                        <ExpandMoreIcon sx={{ opacity: diaHabilitado ? 1 : 0.3 }} />
+                                    }
+                                    sx={{ cursor: diaHabilitado ? 'pointer' : 'default' }}
+                                >
                                     <FormControlLabel
                                         control={
                                             <Checkbox
-                                                checked={restriccionesDias[dia.id].habilitado}
+                                                checked={diaHabilitado}
                                                 onChange={() => handleDiaToggle(dia.id)}
-                                                onClick={(e) => e.stopPropagation()}
                                             />
                                         }
-                                        label={<Typography sx={{ fontWeight: 'bold' }}>{dia.nombre}</Typography>}
+                                        label={
+                                            <Typography
+                                                sx={{
+                                                    fontWeight: 'bold',
+                                                    color: diaHabilitado ? 'text.primary' : 'text.disabled'
+                                                }}
+                                            >
+                                                {dia.nombre}
+                                            </Typography>
+                                        }
                                         onClick={(e) => e.stopPropagation()}
+                                        onFocus={(e) => e.stopPropagation()}
+                                        sx={{ cursor: 'pointer' }}
                                     />
                                 </AccordionSummary>
 
-                                {restriccionesDias[dia.id].habilitado && (
+                                {diaHabilitado && (
                                     <AccordionDetails>
                                         <Grid container spacing={2}>
                                             <Grid size={{ xs: 6 }}>
@@ -252,7 +280,8 @@ function ConfiguracionScreen({ onGenerarClick, totalMateriasSeleccionadas = 6, o
                                     </AccordionDetails>
                                 )}
                             </Accordion>
-                        ))}
+                            );
+                        })}
                     </Box>
                 )}
             </Box>

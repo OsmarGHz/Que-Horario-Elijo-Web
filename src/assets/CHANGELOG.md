@@ -2,6 +2,14 @@
 
 Aquí iremos documentando las novedades y mejoras del proyecto.
 
+## Versión 1.3.1 - 2026-12-05
+
+### Corrección en restricciones de horario
+- Se corrigió un error en la pantalla de configuración donde al desmarcar la casilla de un día en las restricciones de horario quedaba bloqueada y no se podía volver a activar.
+- Ahora desmarcar un día colapsa su panel y permite volver a habilitarlo en cualquier momento.
+
+---
+
 ## Versión 1.3.0 - 2026-12-04
 
 ### Soporte para el nuevo formato de PDF de FCC BUAP

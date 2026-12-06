@@ -46,7 +46,7 @@ def _cargar_origenes_cors():
     return [origen.strip() for origen in raw.split(',') if origen.strip()]
 
 
-app = FastAPI(title='¿Qué Horario Elijo? API', version='1.3.0')
+app = FastAPI(title='¿Qué Horario Elijo? API', version='1.3.1')
 
 app.add_middleware(
     CORSMiddleware,
